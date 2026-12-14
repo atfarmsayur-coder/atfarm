@@ -1,0 +1,19 @@
+AT FARM SAYUR V36 — KEWENANGAN ADMIN CABANG
+
+PERUBAHAN
+1. Admin Cabang mendapat menu Produk & Harga, Stok Barang, Riwayat Transaksi, Pembelian, Pengeluaran, Kasir, dan Karyawan.
+2. Produk: Admin Cabang melihat katalog produk pusat, tetapi hanya dapat mengatur harga jual khusus cabangnya melalui HARGA_CABANG. Admin Cabang tidak dapat mengubah master produk, harga pusat, atau impor produk.
+3. Stok: daftar dan perubahan stok dibatasi pada branchId akun Admin Cabang.
+4. Karyawan: Admin Cabang hanya dapat membuat/mengelola akun KASIR pada cabangnya sendiri. Penempatan cabang otomatis satu cabang; tidak dapat membuat Admin Cabang/Manager/Ketua, menambah cabang, atau menugaskan pegawai ke cabang lain/pusat.
+5. Backend memvalidasi semua batasan; tidak hanya menyembunyikan menu.
+
+PEMASANGAN
+A. Salin seluruh file frontend di folder ini ke root repository GitHub Pages, menggantikan file dengan nama sama. Jangan hapus .git atau folder icons.
+B. Ganti Code.gs pada project Apps Script backend dengan APPS_SCRIPT_BACKEND/Code.gs. Deploy > Manage deployments > Edit deployment Web App yang sama > New version > Deploy. Pertahankan URL deployment.
+C. Jangan jalankan setupDatabase() dan jangan mengubah spreadsheet/database.
+D. Tutup aplikasi di HP, buka ulang, login akun ADMIN_CABANG. Uji Produk & Harga, Stok, Karyawan, dan Riwayat Transaksi.
+
+CATATAN
+- Admin Cabang tidak membuat produk master baru karena PRODUK adalah katalog bersama. Jika perlu menambah nama produk baru, Admin Pusat yang menambahkannya; Admin Cabang kemudian dapat mengatur harga khusus cabangnya.
+- Admin Cabang hanya dapat mengelola akun KASIR yang branchIds-nya tepat sama dengan cabangnya.
+- Pengujian live tetap perlu dilakukan pada database pengguna.
