@@ -283,7 +283,7 @@ function deleteCart(i){
  else if(active>=carts.length)active=carts.length-1;
  selectedMember=null;persist();renderCarts();setGeneral();
 }
-function setQty(i,v){let n=Number(v);if(n>0)current().items[i].quantity=n;persist();renderCarts()}function removeItem(i){current().items.splice(i,1);persist();renderCarts()}function clearCart(){current().items=[];persist();renderCarts()}function saveDraft(){current().label=document.getElementById('customer').value||current().label;persist();alert('Keranjang tersimpan di perangkat ini.')}
+function setQty(i,v){let n=Number(v);if(n>0)current().items[i].quantity=n;persist();renderCarts()}function removeItem(i){current().items.splice(i,1);persist();renderCarts()}function resetPaymentInputs(){const paid=document.getElementById('paid');if(paid)paid.value='0';const method=document.getElementById('method');if(method)method.value='TUNAI';const checkoutPaid=document.getElementById('checkoutPaid');if(checkoutPaid)checkoutPaid.value='0';const checkoutMethod=document.getElementById('checkoutMethod');if(checkoutMethod)checkoutMethod.value='TUNAI';updatePaymentPreview();if(document.getElementById('checkoutModal')&&!document.getElementById('checkoutModal').classList.contains('hidden'))updateCheckoutPreview()}function clearCart(){current().items=[];resetPaymentInputs();persist();renderCarts()}function saveDraft(){current().label=document.getElementById('customer').value||current().label;persist();alert('Keranjang tersimpan di perangkat ini.')}
 
 function setGeneral(){
  selectedMember=null;
@@ -378,7 +378,7 @@ function commitSale(shouldPrint){
   if(shouldPrint){alert('Perangkat sedang offline. Transaksi masuk antrean lokal dan nota dapat dicetak setelah transaksi berhasil disinkronkan.');}
   let q=JSON.parse(localStorage.getItem('atfarm_pending_sales')||'[]');q.push(payload);localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));
   closeCheckoutModal();alert('Offline: transaksi masuk antrean lokal. Belum menjadi transaksi resmi sampai tersinkron.');
-  carts.splice(active,1);if(!carts.length)carts=[blankCart()];active=0;persist();renderCarts();return;
+  resetPaymentInputs();carts.splice(active,1);if(!carts.length)carts=[blankCart()];active=0;persist();renderCarts();return;
  }
  let printWindow=null;
  if(shouldPrint){printWindow=window.open('','_blank','width=380,height=700');if(!printWindow){alert('Jendela cetak diblokir browser. Izinkan pop-up untuk aplikasi ini, lalu coba SIMPAN + CETAK NOTA.');return}}
@@ -388,7 +388,7 @@ function commitSale(shouldPrint){
   if(shouldPrint)printReceipt(r,payload,printWindow);
   else if(printWindow)printWindow.close();
   alert('Transaksi tersimpan\\nNota: '+r.receiptNumber+'\\nTotal: '+money(r.salesTotal)+'\\nDibayar: '+money(r.paidTotal)+'\\nSisa: '+money(r.remaining)+'\\nKembalian: '+money(r.changeGiven||0));
-  carts.splice(active,1);if(!carts.length)carts=[blankCart()];active=0;persist();renderCarts();setMobileView('catalog');loadReceivables();
+  resetPaymentInputs();carts.splice(active,1);if(!carts.length)carts=[blankCart()];active=0;persist();renderCarts();setMobileView('catalog');loadReceivables();
  }).catch(e=>{if(printWindow)printWindow.close();alert('Transaksi gagal disimpan: '+e.message)}).finally(()=>buttons.forEach(b=>b.disabled=false));
 }
 function printReceipt(r,p,w){if(!w)return;let lines=p.items.map(x=>{let prod=products.find(y=>y.productId===x.productId);let price=prod?Number(prod.sellingPrice):0;return `<tr><td>${esc(prod?prod.productName:x.productId)}<br>${x.quantity} x ${money(price)}</td><td style="text-align:right">${money(x.quantity*price)}</td></tr>`}).join('');w.document.write(`<html><head><title>Nota ${r.receiptNumber}</title></head><body style="font:12px monospace;width:300px;margin:12px auto"><center><b style="font-size:16px">AT FARM SAYUR</b><br>NOTA PENJUALAN</center><hr>Nota: ${esc(r.receiptNumber)}<br>Pelanggan: ${esc(p.customerLabel)}<br>Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%">${lines}</table><hr>Total: <b>${money(r.salesTotal)}</b><br>Dibayar: ${money(r.paidTotal)}<br>Sisa: ${money(r.remaining)}<br>Uang diterima: ${money(r.cashReceived||p.paidAmount)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus)}<hr><center>Terima kasih telah berbelanja</center><script>window.print()<\/script></body></html>`);w.document.close()}
