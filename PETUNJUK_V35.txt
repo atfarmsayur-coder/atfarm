@@ -1,0 +1,18 @@
+AT FARM SAYUR V35 — RIWAYAT TRANSAKSI ADMIN CABANG
+
+PERUBAHAN
+- Menu Riwayat Transaksi kini terlihat untuk ADMIN_CABANG.
+- ADMIN_CABANG hanya menerima transaksi dari branchIds yang ditetapkan pada akun di sheet USERS.
+- Backend mengabaikan upaya memilih cabang di luar penugasan dan menolak permintaan cabang yang tidak ditugaskan.
+- Admin Cabang hanya melihat riwayat; tombol pembatalan transaksi tidak ditampilkan dan backend pembatalan tetap khusus pimpinan.
+- ADMIN_PUSAT, KETUA, dan MANAGER tetap mengikuti cakupan akses yang sudah ada.
+
+PEMASANGAN
+1. Salin isi folder ini (file frontend) ke root repository GitHub Pages, menggantikan file yang sama. Jangan hapus .git atau folder icons.
+2. Buka Apps Script project backend yang sama. Ganti isi Code.gs dengan APPS_SCRIPT_BACKEND/Code.gs. Jangan mengubah file database/Spreadsheet.
+3. Deploy > Manage deployments > Edit deployment Web App yang sudah dipakai > New version > Deploy. URL deployment harus tetap sama.
+4. Jangan menjalankan setupDatabase().
+5. Tutup aplikasi di HP, buka ulang, lalu login sebagai ADMIN_CABANG. Buka Riwayat Transaksi dan pastikan hanya transaksi cabang yang ditugaskan yang terlihat.
+
+CATATAN KEAMANAN
+Cakupan riwayat ditentukan dari USERS.branchIds di server, bukan dari input branchId di browser. Pastikan akun ADMIN_CABANG memiliki branchIds yang benar. Jika branchIds kosong, akses riwayat ditolak.
