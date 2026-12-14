@@ -1,0 +1,15 @@
+AT FARM SAYUR V39 - PEMBELIAN & PEMASOK TERPISAH
+
+Perubahan utama:
+- Menu Pembelian & Pemasok kini memiliki submenu: Data Pemasok, Input Pembelian, Riwayat Pembelian, Pembayaran Pemasok, dan Mutasi Stok.
+- Form panjang dipisah ke panel tersendiri; pengguna berpindah melalui tab.
+- Data tetap menggunakan fungsi backend dan sheet yang sudah ada.
+
+Pemasangan:
+1. Ekstrak ZIP.
+2. Salin seluruh isi folder ini (file admin.html, index.html, operational.html, cashier.html, api.js, config.js, sw.js, manifest, logo, dan .nojekyll) ke root repository GitHub Pages atfarm.
+3. Pilih Replace jika diminta. Jangan hapus .git atau icons.
+4. Apps Script backend tidak diubah pada V39; tidak perlu mengganti Code.gs atau deploy ulang.
+5. Buka aplikasi dan lakukan refresh penuh / bersihkan cache PWA bila tampilan lama masih tersimpan.
+
+Database, akun, pemasok, pembelian, stok, pembayaran, dan transaksi tidak dibuat ulang atau dihapus. Jangan jalankan setupDatabase().
