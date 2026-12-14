@@ -52,10 +52,11 @@
 <section class="card admin-section" id="produk"><div class="section-top"><div><div class="eyebrow">PENGELOLAAN AT FARM</div><h2>Produk & Harga</h2></div><button class="back-home" type="button" onclick="showAdminSection('home')">⌂ MENU UTAMA</button></div><input id="pid" type="hidden"><div id="productScopeNote" class="msg">Produk dan harga sesuai kewenangan akun.</div><div class="grid"><div><label>Nama Produk *</label><input id="name" placeholder="Contoh: Wortel"></div><div><label>SKU (opsional)</label><input id="sku" placeholder="Kode barang"></div><div><label>Kategori</label><select id="category"><option>Sayuran</option><option>Buah</option><option>Bumbu</option><option>Sembako</option><option>Lainnya</option></select></div><div><label>Satuan Dasar</label><select id="unit"><option>kg</option><option>pcs</option><option>ikat</option><option>gram</option><option>bungkus</option></select></div><div><label>Harga dihitung per satuan</label><select id="priceUnit"><option>kg</option><option>pcs</option><option>ikat</option><option>gram</option><option>bungkus</option></select></div><div><label>Harga Jual Cabang (Rp)</label><input id="price" type="number" min="0" placeholder="Misal 12000"></div></div><button id="saveProductBtn" onclick="saveProduct()">SIMPAN PRODUK & HARGA</button><div id="saveMsg" class="muted"></div></section>
 <section class="card admin-section" id="impor"><div class="section-top"><div><div class="eyebrow">PENGELOLAAN AT FARM</div><h2>Impor Produk Massal</h2></div><button class="back-home" type="button" onclick="showAdminSection('home')">⌂ MENU UTAMA</button></div><p class="muted">Kolom wajib: productName, category, baseUnit, priceUnit, sellingPrice. Maksimal 500 baris per impor. Bisa juga tempel CSV di bawah.</p><input type="file" id="csvFile" accept=".csv,text/csv"><textarea id="csvText" rows="6" placeholder="productName,category,baseUnit,priceUnit,sellingPrice&#10;Wortel,Sayuran,kg,kg,12000"></textarea><button onclick="importCsv()">IMPOR DATA</button><button class="secondary" onclick="downloadTemplate()">UNDUH TEMPLATE CSV</button><div id="importMsg" class="muted"></div></section>
 <section class="card admin-section" id="daftar-produk"><div class="section-top"><div><div class="eyebrow">PENGELOLAAN AT FARM</div></div><button class="back-home" type="button" onclick="showAdminSection('home')">⌂ MENU UTAMA</button></div><h2>Daftar Produk</h2><input id="search" placeholder="Cari nama produk..." oninput="render()"><div class="tablewrap"><table><thead><tr><th>Nama</th><th>Kategori</th><th>Satuan</th><th>Harga Jual</th><th>Aksi</th></tr></thead><tbody id="rows"></tbody></table></div></section>
-<section class="card admin-section" id="stok"><div class="section-top"><div><div class="eyebrow">PENGELOLAAN AT FARM</div></div><button class="back-home" type="button" onclick="showAdminSection('home')">⌂ MENU UTAMA</button></div><h2>Stok Cabang</h2><p class="muted">Isi stok awal per cabang. Setelah stok dicatat, transaksi kasir akan mengurangi stok otomatis.</p>
-<div class="grid"><div><label>ID Cabang</label><input id="stockBranch" value="BR-001"></div><div><label>Produk</label><select id="stockProduct"></select></div><div><label>Jumlah stok (satuan dasar)</label><input id="stockQty" type="number" min="0" step="0.001" placeholder="Contoh 100"></div></div>
-<button onclick="saveStock()">SIMPAN / PERBARUI STOK</button><button class="secondary" onclick="loadStock()">MUAT STOK</button>
-<div class="tablewrap"><table><thead><tr><th>Cabang</th><th>Produk</th><th>Stok</th><th>Update</th></tr></thead><tbody id="stockRows"></tbody></table></div><div id="stockMsg" class="muted"></div></section>
+<section class="card admin-section" id="stok"><div class="section-top"><div><div class="eyebrow">PENGELOLAAN AT FARM</div><h2>Stok & Harga per Cabang</h2></div><button class="back-home" type="button" onclick="showAdminSection('home')">⌂ MENU UTAMA</button></div>
+<p class="muted">Atur stok, harga beli/modal, dan harga jual secara terpisah untuk setiap toko. Mengubah harga tidak menghapus atau mengatur ulang stok. Harga jual yang disimpan di sini otomatis digunakan oleh Kasir cabang tersebut.</p>
+<div class="grid"><div><label>Pilih cabang</label><select id="stockBranch" onchange="loadStock()"><option value="">Memuat cabang...</option></select></div><div><label>Cari produk</label><input id="stockSearch" placeholder="Cari nama produk..." oninput="renderStockTable()"></div></div>
+<div class="msg">Harga diisi per satuan harga produk (misalnya per kg). Laba per satuan = harga jual dikurangi harga beli. Stok menggunakan satuan dasar produk.</div>
+<div class="tablewrap"><table><thead><tr><th>Produk</th><th>Stok tersedia</th><th>Harga beli/modal</th><th>Harga jual</th><th>Laba per satuan</th><th>Aksi</th></tr></thead><tbody id="stockRows"></tbody></table></div><div id="stockMsg" class="muted">Pilih cabang untuk memuat persediaan.</div></section>
 
 <section class="card admin-section" id="pembelian">
 <div class="section-top"><div><div class="eyebrow">PENGELOLAAN AT FARM</div><h2>Pembelian & Pemasok</h2></div><button class="back-home" type="button" onclick="showAdminSection('home')">⌂ MENU UTAMA</button></div>
@@ -171,11 +172,11 @@ async function prepareBranchAdmin(){
   if(!branches.length) throw new Error('CABANG_AKUN_BELUM_DITETAPKAN');
   v18Branches=branches.map(b=>({branchId:String(b.branchId),branchCode:String(b.branchCode||''),branchName:String(b.branchName||b.branchId),address:''}));
   const first=v18Branches[0];
-  ['purchaseBranch','expenseBranch','stockBranch'].forEach(id=>{const el=$(id);if(el){el.value=first.branchId;el.readOnly=true;el.setAttribute('aria-readonly','true');}}); if($('reportBranch')) $('reportBranch').value=first.branchId;
+  ['purchaseBranch','expenseBranch'].forEach(id=>{const el=$(id);if(el){el.value=first.branchId;el.readOnly=true;el.setAttribute('aria-readonly','true');}}); if($('stockBranch')){$('stockBranch').innerHTML=`<option value="${esc(first.branchId)}">${esc(first.branchName)} (${esc(first.branchCode)})</option>`;$('stockBranch').value=first.branchId;$('stockBranch').disabled=true;} if($('reportBranch')) $('reportBranch').value=first.branchId;
   products=await call('uiCashierCatalog',token,first.branchId);
   render();
   refreshStockProducts();
-  const scope=$('productScopeNote'); if(scope) scope.textContent='Anda dapat melihat katalog produk dan mengatur harga jual khusus cabang ini. Data master produk pusat tidak dapat diubah dari akun cabang.';
+  const scope=$('productScopeNote'); if(scope) scope.textContent='Anda dapat mengelola stok, harga beli/modal, dan harga jual khusus cabang ini. Produk master tetap dikelola pusat.';
   ['name','sku','category','unit','priceUnit'].forEach(id=>{const el=$(id);if(el){el.disabled=true;el.title='Master produk dikelola Admin Pusat';}});
   const btn=$('saveProductBtn'); if(btn) btn.textContent='SIMPAN HARGA CABANG';
   const branchBox=$('staffBranchChoices'); if(branchBox) branchBox.innerHTML='<div class="msg">Penempatan otomatis: '+esc(first.branchName)+' ('+esc(first.branchCode)+')</div>';
@@ -258,6 +259,7 @@ async function enterAdminPanel(){
     $('supplierPaymentDate').value=todayISO();
     loadSupplierPayments();
   }
+  await initStockBranchOptions();
   showAdminSection('home');
 }
 async function login(){
@@ -309,8 +311,42 @@ function todayISO(){return new Date().toISOString().slice(0,10)}
 $('reportFrom').value=todayISO();$('reportTo').value=todayISO();
 document.querySelectorAll('a[href="#dashboard-keuangan"]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>{if(!lastChairReport)loadReport();},0)));
 function fmtDate(v){try{return new Date(v).toLocaleString('id-ID')}catch(e){return v}}
-async function loadStock(){try{const rows=await call('uiAdminListStock',token,$('stockBranch').value.trim());$('stockRows').innerHTML=rows.map(x=>`<tr><td>${esc(x.branchName)}</td><td>${esc(x.productName)}</td><td>${Number(x.quantityBase).toLocaleString('id-ID')} ${esc(x.baseUnit)}</td><td>${fmtDate(x.updatedAt)}</td></tr>`).join('');$('stockMsg').textContent=rows.length+' data stok.'}catch(e){$('stockMsg').textContent='Gagal: '+e.message}}
-async function saveStock(){try{const r=await call('uiAdminSetStock',token,{branchId:$('stockBranch').value.trim(),productId:$('stockProduct').value,quantityBase:Number($('stockQty').value)});$('stockMsg').textContent='Stok berhasil disimpan: '+r.quantityBase;await loadStock()}catch(e){$('stockMsg').textContent='Gagal: '+e.message}}
+let stockRowsCache=[];
+async function initStockBranchOptions(){
+ try{
+  const resp=await call('uiCashierBranches',token), branches=(resp&&resp.branches)||[];
+  const el=$('stockBranch'); if(!el)return;
+  const role=String((activeAdminUser||{}).role||'').toUpperCase();
+  if(role==='ADMIN_CABANG'){
+   const b=branches[0]; if(!b)throw new Error('CABANG_AKUN_BELUM_DITETAPKAN');
+   el.innerHTML=`<option value="${esc(b.branchId)}">${esc(b.branchName)} (${esc(b.branchCode||'')})</option>`;el.value=b.branchId;el.disabled=true;
+  }else{
+   el.disabled=false;el.innerHTML=branches.map(b=>`<option value="${esc(b.branchId)}">${esc(b.branchCode||'')} · ${esc(b.branchName)}</option>`).join('');
+   if(!branches.some(b=>b.branchId===el.value))el.value=branches[0]?branches[0].branchId:'';
+  }
+ }catch(e){$('stockMsg').textContent='Gagal memuat daftar cabang: '+e.message;}
+}
+async function loadStock(){
+ try{const branchId=$('stockBranch').value;if(!branchId){$('stockMsg').textContent='Cabang belum dipilih.';return;}
+  stockRowsCache=await call('uiAdminListStock',token,branchId);renderStockTable();
+  $('stockMsg').textContent=stockRowsCache.length+' produk pada cabang ini. Perubahan harga berlaku untuk penjualan berikutnya.';
+ }catch(e){$('stockMsg').textContent='Gagal memuat stok dan harga: '+e.message;}
+}
+function renderStockTable(){
+ const q=String(($('stockSearch')||{}).value||'').toLowerCase();
+ const rows=stockRowsCache.filter(x=>String(x.productName||'').toLowerCase().includes(q));
+ $('stockRows').innerHTML=rows.map(x=>{const idx=stockRowsCache.indexOf(x),margin=Number(x.sellingPrice||0)-Number(x.purchasePrice||0);return `<tr><td><b>${esc(x.productName)}</b><br><small>${esc(x.baseUnit||'')} · harga per ${esc(x.priceUnit||x.baseUnit||'')}</small></td><td><input id="stkQty_${idx}" type="number" min="0" step="0.001" value="${Number(x.quantityBase||0)}" style="min-width:100px"><small>${esc(x.baseUnit||'')}</small></td><td><input id="stkBuy_${idx}" type="number" min="0" step="1" value="${Number(x.purchasePrice||0)}" style="min-width:120px"></td><td><input id="stkSell_${idx}" type="number" min="0" step="1" value="${Number(x.sellingPrice||0)}" style="min-width:120px"></td><td><b>${rupiah(margin)}</b></td><td><button onclick="saveStockPrice(${idx})">SIMPAN</button></td></tr>`}).join('')||'<tr><td colspan="6">Produk tidak ditemukan.</td></tr>';
+}
+async function saveStockPrice(idx){
+ const x=stockRowsCache[idx];if(!x)return;
+ const quantityBase=Number($('stkQty_'+idx).value),purchasePrice=Number($('stkBuy_'+idx).value),sellingPrice=Number($('stkSell_'+idx).value);
+ if(!Number.isFinite(quantityBase)||quantityBase<0||!Number.isFinite(purchasePrice)||purchasePrice<0||!Number.isFinite(sellingPrice)||sellingPrice<0){alert('Stok dan harga harus berupa angka nol atau lebih.');return;}
+ try{
+  const r=await call('uiAdminUpdateBranchInventory',token,{branchId:$('stockBranch').value,productId:x.productId,quantityBase,purchasePrice,sellingPrice});
+  $('stockMsg').textContent='Berhasil disimpan: '+x.productName+'. Harga berlaku untuk transaksi berikutnya; stok lama tetap dipertahankan.';
+  await loadStock();
+ }catch(e){$('stockMsg').textContent='Gagal menyimpan '+x.productName+': '+e.message;}
+}
 let transactionRows=[];
 let lastChairReport=null;
 function moneyShort(n){n=Number(n||0);if(Math.abs(n)>=1e9)return 'Rp '+(n/1e9).toFixed(1)+' M';if(Math.abs(n)>=1e6)return 'Rp '+(n/1e6).toFixed(1)+' jt';if(Math.abs(n)>=1e3)return 'Rp '+(n/1e3).toFixed(0)+' rb';return rupiah(n)}
