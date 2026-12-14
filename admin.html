@@ -384,7 +384,7 @@ async function loadExpenses(){
 }
 async function cancelSale(id){let reason=prompt('Alasan pembatalan (wajib, minimal 5 karakter):');if(!reason||reason.trim().length<5)return;try{await call('uiAdminCancelSale',token,{transactionId:id,reason:reason.trim()});alert('Transaksi dibatalkan dan stok dikembalikan jika tercatat.');loadTransactions();loadReport();loadStock()}catch(e){alert('Tidak dapat membatalkan: '+e.message)}}
 $('expenseDate').value=todayISO();
-function refreshStockProducts(){$('stockProduct').innerHTML=products.map(p=>`<option value="${p.productId}">${esc(p.productName)} (${esc(p.baseUnit)})</option>`).join('')}
+function refreshStockProducts(){const el=$('stockProduct');if(!el)return;el.innerHTML=products.map(p=>`<option value="${p.productId}">${esc(p.productName)} (${esc(p.baseUnit)})</option>`).join('')}
 
 let suppliers=[],purchaseLineCount=0,purchaseCache=[];
 function addPurchaseItem(){
