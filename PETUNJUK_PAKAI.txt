@@ -1,0 +1,20 @@
+AT FARM SAYUR — PAKET FILE ROOT GITHUB PAGES (V31)
+
+Paket ini berisi file yang ditempatkan langsung di ROOT repository atfarm, bukan di dalam subfolder.
+
+ISI: admin.html, cashier.html, index.html, operational.html, api.js, config.js, sw.js, manifest.webmanifest, logo-at-farm-asli.jpeg, .nojekyll.
+
+CARA PAKAI AMAN:
+1. Tutup dulu GitHub Desktop.
+2. Ekstrak ZIP ini ke folder sementara.
+3. Salin 10 file di dalam ZIP langsung ke folder repository atfarm (folder yang berisi folder .git). Jangan menyalin folder pembungkus.
+4. Pilih Replace/Timpa jika Windows bertanya. Jangan menghapus folder .git atau folder icons yang sudah ada.
+5. Jangan mengubah atau menjalankan setupDatabase(). File backend/database tidak ada di paket ini dan tidak disentuh.
+6. Karena GitHub Desktop Anda sedang memiliki commit lokal dan remote yang belum sinkron, JANGAN Pull/Push dari GitHub Desktop dulu. Untuk menerbitkan file, buka repository GitHub melalui browser, pilih Add file > Upload files, lalu unggah 10 file tersebut ke root repository dan commit perubahan di situs GitHub. Jika GitHub menolak karena file yang sama, gunakan tombol replace melalui upload.
+
+KONFIGURASI API:
+config.js diarahkan ke Cloudflare Worker AT FARM SAYUR yang telah dipakai: https://atfarm-sayur-api.atfarmsayur.workers.dev
+
+CATATAN:
+- Paket ini adalah paket pengganti file website (overlay root), bukan backup lengkap backend atau database.
+- Login/transaksi harus diuji setelah file terbit; jangan anggap berhasil sebelum diuji.
