@@ -1,0 +1,20 @@
+AT FARM SAYUR V38 — PENGELUARAN & RIWAYAT DATA TERTATA
+
+PERBAIKAN:
+1. Halaman Pengeluaran menggabungkan biaya operasional dan pembayaran pemasok/pembelian stok sebagai arus kas keluar cabang.
+2. Pembayaran pemasok diambil otomatis dari sheet PEMBAYARAN_PEMASOK, termasuk pembayaran awal saat input pembelian dan cicilan utang. Tidak perlu input ulang.
+3. Riwayat pembelian, pembayaran pemasok, dan mutasi stok disajikan dalam tabel dengan kolom yang jelas, bukan kartu teks panjang.
+4. Tanggal ditampilkan ringkas dd/mm/yyyy.
+5. Dashboard Ketua menampilkan pembayaran pembelian stok secara terpisah dan total arus kas keluar.
+
+PENTING AKUNTANSI:
+Pembayaran stok/pemasok adalah arus kas keluar untuk persediaan. Nilai tersebut TIDAK ditambahkan lagi ke biaya operasional saat menghitung laba, karena harga modal barang yang terjual sudah dihitung melalui snapshot HPP. Ini mencegah laba dikurangi dua kali.
+
+PEMASANGAN:
+- Salin seluruh file frontend pada root ZIP ke root repository GitHub Pages, mengganti file yang sama.
+- Ganti Code.gs Apps Script dengan APPS_SCRIPT_BACKEND/Code.gs. Deploy sebagai versi baru pada deployment Web App yang sama.
+- Jangan jalankan setupDatabase(). Jangan hapus sheet, akun, stok, atau transaksi.
+- API yang dipakai sudah ada pada backend V37; penambahan V38 hanya menambah agregasi pembayaran pemasok di laporan.
+
+PENGUJIAN:
+Setelah deploy, buka Pembelian, muat Riwayat Pembayaran Pemasok, lalu buka Pengeluaran dan tekan MUAT SELURUH ARUS KAS KELUAR. Cocokkan jumlah dengan sheet PEMBAYARAN_PEMASOK dan PENGELUARAN pada cabang yang sama.
