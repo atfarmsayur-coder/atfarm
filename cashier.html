@@ -80,7 +80,7 @@
 <section id="login" class="card"><h3>Login Karyawan</h3><input id="username" placeholder="Username"><br><br><input id="password" type="password" placeholder="Password"><br><br><button onclick="login()">MASUK</button><p id="loginMsg" class="muted"></p></section>
 <main id="app" class="hidden">
 <div class="account-identity" aria-label="Identitas akun kasir"><div class="account-main"><div class="account-avatar">👤</div><div><div class="account-name" id="accountDisplayName">Pengguna</div><div class="account-meta" id="accountUsername"></div></div></div><div class="account-side"><span class="role-pill" id="accountRole">KASIR</span><div class="branch-pill" id="accountBranch">Cabang: memuat...</div></div></div>
-<div class="card top"><div><b id="branchName">Kasir</b><div id="syncInfo" class="muted">Menyiapkan katalog...</div></div><div class="row" style="max-width:320px"><button class="secondary" onclick="syncQueue()">SINKRONKAN</button><button class="danger" onclick="logout()">KELUAR</button></div></div>
+<div class="card top"><div style="min-width:0;flex:1"><b id="branchName">Memeriksa cabang...</b><div id="branchPickerWrap" style="display:none;margin-top:8px"><label for="branchPicker" class="muted">Pilih cabang yang diizinkan</label><select id="branchPicker" onchange="changeCashierBranch(this.value)" style="width:100%;max-width:320px"></select></div><div id="syncInfo" class="muted">Menyiapkan katalog...</div></div><div class="row" style="max-width:320px"><button class="secondary" onclick="syncQueue()">SINKRONKAN</button><button class="danger" onclick="logout()">KELUAR</button></div></div>
 <div class="layout"><section id="catalogSection">
 <div class="card"><div class="row"><input id="search" placeholder="Cari sayur, buah, bumbu..." oninput="renderProducts()"><button onclick="newCart()">+ PELANGGAN</button></div><div class="tabs" id="cartTabs"></div></div>
 <div class="card"><h3>Katalog Produk</h3><div id="products" class="grid"></div></div></section>
@@ -166,12 +166,44 @@ async function logout(){
   }
 
 }
-function loadCatalog(){document.getElementById('syncInfo').textContent='Memuat daftar cabang dan katalog...';call('uiCashierBranches',token).then(d=>{let bs=d.branches||[];if(!branchId&&bs.length===1)branchId=bs[0].branchId;const activeBranch=bs.find(b=>b.branchId===branchId);
- document.getElementById('branchName').textContent=activeBranch?.branchName||'Pilih cabang';
- const assigned=String(user&&user.branchIds||'').split(',').map(x=>x.trim()).filter(Boolean);
- const branchLabels=assigned.includes('*')?['Semua cabang']:assigned.map(id=>{const b=bs.find(x=>String(x.branchId)===id);return b?(b.branchName+(b.branchCode?' ('+b.branchCode+')':'')):id});
- document.getElementById('accountBranch').textContent='Cabang: '+(branchLabels.length?branchLabels.join(', '):(activeBranch?.branchName||'Belum ditetapkan'));
- return call('uiCashierCatalog',token,branchId)}).then(p=>{products=p;document.getElementById('syncInfo').textContent='Katalog diperbarui '+new Date().toLocaleString('id-ID');renderProducts()}).catch(e=>{document.getElementById('syncInfo').innerHTML='Katalog gagal dimuat: '+esc(e.message)+' <button class=\"secondary\" onclick=\"loadCatalog()\">COBA LAGI</button>';document.getElementById('products').innerHTML='<p class=\"muted\">Produk belum dapat dimuat. Data stok tidak dihapus. Periksa koneksi dan cabang, lalu tekan Coba Lagi.</p>'})}
+async function loadCatalog(){
+ const sync=document.getElementById('syncInfo'), branchNameEl=document.getElementById('branchName'), pickerWrap=document.getElementById('branchPickerWrap'), picker=document.getElementById('branchPicker');
+ sync.textContent='Memeriksa cabang yang diizinkan...';
+ try{
+  const result=await call('uiCashierBranches',token);
+  const bs=Array.isArray(result&&result.branches)?result.branches:[];
+  if(!bs.length){branchId='';persist();branchNameEl.textContent='Cabang belum ditetapkan';pickerWrap.style.display='none';throw new Error('CABANG_BELUM_DITETAPKAN_HUBUNGI_ADMIN_PUSAT');}
+  // Jangan gunakan pilihan cabang lama dari localStorage jika sudah tidak termasuk akses akun.
+  const allowedIds=bs.map(b=>String(b.branchId));
+  if(!branchId || !allowedIds.includes(String(branchId))){
+    branchId=String(bs[0].branchId);
+    persist();
+  }
+  const activeBranch=bs.find(b=>String(b.branchId)===String(branchId));
+  branchNameEl.textContent=activeBranch?(activeBranch.branchName+(activeBranch.branchCode?' ('+activeBranch.branchCode+')':'')):'Cabang terpilih';
+  if(bs.length>1){
+    pickerWrap.style.display='block';
+    picker.innerHTML=bs.map(b=>`<option value="${esc(String(b.branchId))}">${esc(b.branchName)}${b.branchCode?' ('+esc(b.branchCode)+')':''}</option>`).join('');
+    picker.value=branchId;
+  }else{pickerWrap.style.display='none';picker.innerHTML='';}
+  const branchLabels=bs.map(b=>b.branchName+(b.branchCode?' ('+b.branchCode+')':''));
+  document.getElementById('accountBranch').textContent='Cabang: '+branchLabels.join(', ');
+  sync.textContent='Memuat katalog cabang '+(activeBranch?activeBranch.branchName:'')+'...';
+  const catalog=await call('uiCashierCatalog',token,branchId);
+  products=Array.isArray(catalog)?catalog:[];
+  sync.textContent='Katalog diperbarui '+new Date().toLocaleString('id-ID');
+  renderProducts();
+ }catch(e){
+  sync.innerHTML='Katalog gagal dimuat: '+esc(e.message)+' <button class="secondary" onclick="loadCatalog()">COBA LAGI</button>';
+  document.getElementById('products').innerHTML='<p class="muted">Produk belum dapat dimuat. Data stok tidak dihapus. Periksa akses cabang atau hubungi Admin Pusat.</p>';
+ }
+}
+function changeCashierBranch(nextId){
+ const picker=document.getElementById('branchPicker');
+ const valid=[...picker.options].some(o=>o.value===String(nextId));
+ if(!valid)return;
+ branchId=String(nextId);persist();loadCatalog();
+}
 function renderProducts(){
  let q=(document.getElementById('search').value||'').toLowerCase();
  document.getElementById('products').innerHTML=products.filter(p=>p.productName.toLowerCase().includes(q)).map(p=>{

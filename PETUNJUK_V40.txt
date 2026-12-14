@@ -1,0 +1,17 @@
+AT FARM SAYUR V40 — PERBAIKAN AKSES CABANG KASIR
+
+Perbaikan:
+- Pilihan cabang lama di localStorage divalidasi terhadap daftar cabang yang dikirim backend.
+- Jika pilihan lama tidak sah, aplikasi otomatis memilih cabang pertama yang memang diizinkan.
+- Jika akun mendapat lebih dari satu cabang, dropdown hanya menampilkan cabang yang dikirim backend.
+- Cache PWA dinaikkan ke V40 agar file baru tidak tertahan cache lama.
+
+Pemasangan:
+1. Ekstrak ZIP.
+2. Salin seluruh isi folder ini ke root repository GitHub Pages atfarm (Replace jika diminta).
+3. Jangan hapus .git atau folder icons.
+4. Tunggu GitHub Pages selesai, lalu di HP tutup aplikasi/browser tab dan buka kembali. Jika masih cache lama, lakukan refresh keras atau hapus cache situs/PWA.
+
+Backend dan database tidak diubah. Tidak perlu deploy ulang Apps Script. Jangan jalankan setupDatabase().
+
+Jika sesudah V40 tetap muncul BRANCH_ACCESS_DENIED, berarti data branchIds di USERS tidak sama dengan branchId pada CABANG atau backend yang terdeploy berbeda; periksa kecocokan ID tersebut, jangan mengganti role secara asal.
