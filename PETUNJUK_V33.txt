@@ -1,0 +1,11 @@
+AT FARM SAYUR V33 — IDENTITAS AKUN
+
+Pembaruan tampilan: menampilkan nama pengguna, username, role/hak akses, serta cabang yang ditetapkan pada akun.
+
+File yang diperbarui: admin.html dan cashier.html. File lain dipertahankan dari paket V32, termasuk api.js, config.js, sw.js, index.html, operational.html, manifest, dan logo.
+
+Pemasangan: ekstrak ZIP lalu salin seluruh isi folder ini langsung ke root repository GitHub Pages atfarm, setujui Replace untuk file yang sama. Jangan menghapus .git atau folder icons.
+
+Tidak ada perubahan pada Google Apps Script backend, Google Spreadsheet, database, akun, stok, maupun transaksi. Identitas dibaca dari objek pengguna yang dikembalikan saat login/uiAdminMe.
+
+Setelah unggah, refresh halaman dengan hard refresh atau tutup-buka aplikasi PWA agar cache lama tidak digunakan.
