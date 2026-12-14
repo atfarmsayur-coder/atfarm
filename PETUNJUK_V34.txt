@@ -1,0 +1,37 @@
+AT FARM SAYUR V34 — PEMBATASAN MENU BERDASARKAN ROLE
+
+TUJUAN
+Menghilangkan pesan ROLE_FORBIDDEN yang muncul karena halaman Admin memanggil API yang bukan kewenangan akun. Menu yang tidak diizinkan disembunyikan dari dashboard dan rute internalnya ditolak oleh navigasi UI. Backend tetap memeriksa role dan cakupan cabang.
+
+PEMBAGIAN MENU
+- ADMIN_PUSAT: seluruh menu, termasuk pengelolaan cabang dan karyawan.
+- KETUA / MANAGER: dashboard/laporan, produk & harga, impor produk, stok, pembelian, pengeluaran, transaksi, dan akses kasir. Menu pengelolaan cabang dan akun karyawan tidak ditampilkan karena endpoint backend saat ini khusus ADMIN_PUSAT.
+- ADMIN_CABANG: hanya Pembelian & Pemasok, Pengeluaran Operasional, dan tautan Aplikasi Kasir. Katalog produk untuk formulir pembelian dimuat melalui katalog cabang sesuai cabang akun. Form tambah pemasok disembunyikan.
+- KASIR: menggunakan halaman cashier.html, bukan Panel Admin.
+
+KEAMANAN BACKEND
+- ADMIN_CABANG tidak dapat menambah/mengubah master pemasok. Endpoint backend kini membatasi perubahan master pemasok untuk ADMIN_PUSAT, KETUA, dan MANAGER.
+- Pembelian dan pengeluaran cabang tetap divalidasi oleh backend terhadap cabang yang ditugaskan pada akun.
+- Menu yang disembunyikan bukan satu-satunya pengamanan; server tetap memvalidasi permintaan.
+
+PEMASANGAN FRONTEND
+1. Ekstrak ZIP.
+2. Buka folder AT_FARM_SAYUR_V34_ROLE_ACCESS.
+3. Salin semua file website di folder tersebut langsung ke root repository GitHub Pages atfarm. Jangan salin folder APPS_SCRIPT_BACKEND ke root GitHub Pages.
+4. Replace file yang diminta Windows. Jangan hapus folder .git atau icons.
+
+PEMASANGAN BACKEND (WAJIB UNTUK AKTIFKAN PEMBATASAN MASTER PEMASOK)
+1. Buka project Apps Script AT FARM SAYUR yang sudah digunakan.
+2. Ganti isi Code.gs dengan file APPS_SCRIPT_BACKEND/Code.gs dari paket ini.
+3. Simpan, lalu Deploy > Manage deployments > Edit deployment > New version > Deploy.
+4. Gunakan deployment Web App yang sama. Jangan membuat database baru.
+5. Jangan menjalankan setupDatabase().
+
+PENTING UNTUK GIT
+Jika GitHub Desktop masih menunjukkan merge conflict, jangan melakukan Pull berulang. Selesaikan sinkronisasi repository sebelum commit/push. Alternatifnya, unggah file frontend melalui GitHub website setelah memastikan tidak ada konflik yang tertunda.
+
+DATA
+Paket ini tidak mengubah spreadsheet, akun, password, stok, atau transaksi. Tidak ada fungsi setupDatabase() yang perlu dijalankan.
+
+CATATAN UJI
+Setelah frontend dan backend diperbarui, uji login ADMIN_PUSAT, MANAGER/KETUA, dan ADMIN_CABANG. Pastikan Admin Cabang hanya melihat Pembelian, Pengeluaran, dan Kasir; serta tidak lagi memanggil API katalog pusat atau menu yang bukan haknya.
