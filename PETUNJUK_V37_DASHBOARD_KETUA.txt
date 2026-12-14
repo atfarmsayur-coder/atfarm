@@ -1,0 +1,29 @@
+AT FARM SAYUR V37 — DASHBOARD PENGAWASAN KETUA
+
+Isi paket: frontend GitHub Pages dan backend Apps Script yang menjadi dasar V36, dengan Dashboard & Laporan Keuangan yang diperluas.
+
+FITUR:
+- Filter tanggal, cabang sesuai hak akses, dan petugas/kasir.
+- Kartu omzet, uang diterima, piutang, laba kotor, pengeluaran, estimasi laba setelah biaya, jumlah transaksi, dan rata-rata nota.
+- Tren harian omzet dan laba kotor.
+- Perbandingan omzet antar cabang.
+- Peringkat produktivitas petugas berdasarkan omzet dan jumlah nota.
+- Perbandingan omzet dengan periode sebelumnya yang sama panjang.
+- Ekspor ringkasan laporan ke CSV.
+
+KEAMANAN:
+- Backend selalu membatasi cabang melalui authorizedBranches_ berdasarkan sesi dan role akun.
+- Filter cabang dari browser tidak dapat memperluas kewenangan akun.
+- Filter petugas hanya menyaring transaksi di dalam cabang yang telah diizinkan.
+- Laba tidak ditampilkan sebagai angka final jika snapshot harga modal tidak lengkap.
+- Biaya operasional tidak dialokasikan per kasir.
+
+PEMASANGAN:
+1. Salin isi folder root frontend ke root repository GitHub Pages.
+2. Ganti Code.gs pada project Apps Script dengan APPS_SCRIPT_BACKEND/Code.gs.
+3. Deploy sebagai versi baru pada deployment Web App yang sama.
+4. Jangan menjalankan setupDatabase() dan jangan menghapus spreadsheet/database.
+5. Uji dengan akun Ketua, Admin Pusat, Manager, dan Admin Cabang untuk memastikan filter hanya menampilkan cabang yang diizinkan.
+
+CATATAN DATA:
+Laba kotor memakai costSnapshotTotal yang tersimpan pada transaksi. Transaksi lama yang tidak memiliki snapshot modal dapat menyebabkan laba tidak tersedia. Omzet memakai transaksi yang tidak dibatalkan. Uang diterima memakai catatan pembayaran.
