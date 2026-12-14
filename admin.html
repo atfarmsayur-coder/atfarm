@@ -43,9 +43,37 @@
 <section class="card admin-section" id="transaksi"><div class="section-top"><div><div class="eyebrow">PENGELOLAAN AT FARM</div></div><button class="back-home" type="button" onclick="showAdminSection('home')">⌂ MENU UTAMA</button></div><h2>Riwayat Transaksi</h2><button class="secondary" onclick="loadTransactions()">MUAT TRANSAKSI TERBARU</button> <button class="secondary" onclick="exportTransactions()">EKSPOR CSV</button><div class="tablewrap"><table><thead><tr><th>Waktu</th><th>Nota</th><th>Pelanggan</th><th>Kasir</th><th>Total</th><th>Dibayar</th><th>Sisa</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="txRows"></tbody></table></div></section>
 </main></div>
 <script>
-function showAdminSection(id){const home=$('menu-utama');document.querySelectorAll('.admin-section').forEach(el=>el.classList.remove('active'));if(id==='home'){home.classList.remove('hidden');history.replaceState(null,'',location.pathname+location.search);window.scrollTo({top:0,behavior:'smooth'});return;}home.classList.add('hidden');const target=$(id);if(target){target.classList.add('active');history.replaceState(null,'','#'+id);window.scrollTo({top:0,behavior:'smooth'});}}
-function routeAdminHash(){const id=decodeURIComponent(location.hash.replace('#',''));if(id && $(id) && $(id).classList.contains('admin-section'))showAdminSection(id);else if($('app')&&!$('app').classList.contains('hidden'))showAdminSection('home');}
-document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a){e.preventDefault();showAdminSection(a.getAttribute('href').slice(1));}});
+function renderAdminSection(id){
+  const home=$('menu-utama');
+  document.querySelectorAll('.admin-section').forEach(el=>el.classList.remove('active'));
+  if(id==='home'||!$(id)||!$(id).classList.contains('admin-section')){
+    home.classList.remove('hidden');
+    window.scrollTo({top:0,behavior:'smooth'});
+    return;
+  }
+  home.classList.add('hidden');
+  $(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function showAdminSection(id){
+  const safeId=(id==='home'||($(id)&&$(id).classList.contains('admin-section')))?id:'home';
+  const nextHash=safeId==='home'?'':'#'+encodeURIComponent(safeId);
+  const nextUrl=location.pathname+location.search+nextHash;
+  if(location.pathname+location.search+location.hash!==nextUrl){
+    history.pushState({atFarmAdminSection:safeId},'',nextUrl);
+  }
+  renderAdminSection(safeId);
+}
+function routeAdminHistory(){
+  const id=decodeURIComponent(location.hash.replace(/^#/,'')||'home');
+  renderAdminSection(id);
+}
+function routeAdminHash(){routeAdminHistory();}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[href^="#"]');
+  if(a){e.preventDefault();showAdminSection(a.getAttribute('href').slice(1));}
+});
+window.addEventListener('popstate',routeAdminHistory);
 window.addEventListener('hashchange',routeAdminHash);
 let token=sessionStorage.getItem('kasirToken')||'',products=[];const $=id=>document.getElementById(id);function call(fn,...args){return window.atFarmCall(fn,...args)}function rupiah(n){return 'Rp '+Number(n||0).toLocaleString('id-ID')}function redirectToOperational(){
   // Kembali ke halaman awal PWA GitHub Pages yang dipakai pengguna.

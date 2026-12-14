@@ -266,7 +266,7 @@ function registerMember(){
  call('uiSaveMember',token,payload).then(m=>{chooseMember(m);document.getElementById('memberMsg').textContent=m.existing?'Nomor sudah terdaftar. Member dipilih.':'Member berhasil disimpan.';document.getElementById('newMemberName').value='';document.getElementById('newMemberPhone').value='';document.getElementById('newMemberAddress').value='';}).catch(e=>document.getElementById('memberMsg').textContent='Gagal: '+e.message);
 }
 
-function setMobileView(view){
+function applyMobileView(view){
  const mobile=window.matchMedia('(max-width:799px)').matches;
  const cat=document.getElementById('catalogSection'),cart=document.getElementById('cartSection'),recv=document.getElementById('receivableCard');
  [cat,cart,recv,document.getElementById('cartMainCard')].forEach(x=>{if(x)x.classList.remove('mobile-hidden')});
@@ -277,6 +277,19 @@ function setMobileView(view){
  }
  document.querySelectorAll('.mobile-nav button').forEach((b,i)=>b.classList.toggle('active',['catalog','cart','receivable','account'][i]===view));
 }
+function setMobileView(view){
+ const valid=['catalog','cart','receivable','account'].includes(view)?view:'catalog';
+ if(window.matchMedia('(max-width:799px)').matches && window.__atFarmMobileView!==valid){
+  history.pushState({atFarmCashierView:valid},'',location.pathname+location.search+'#'+valid);
+ }
+ window.__atFarmMobileView=valid;
+ applyMobileView(valid);
+}
+window.addEventListener('popstate',e=>{
+  const view=(e.state&&e.state.atFarmCashierView)||'catalog';
+  window.__atFarmMobileView=view;
+  applyMobileView(view);
+});
 function updatePaymentPreview(){
  const total=current().items.reduce((s,x)=>s+x.quantity*x.price,0);
  const received=Number(document.getElementById('paid').value||0);

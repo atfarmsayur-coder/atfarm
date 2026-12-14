@@ -1,0 +1,8 @@
+AT FARM SAYUR V32 — PERBAIKAN TOMBOL KEMBALI ANDROID
+
+Paket ini menggunakan struktur root GitHub Pages yang sama dengan V31.
+Perubahan: navigasi antarbagian Admin sekarang dicatat ke riwayat browser (pushState) dan ditangani saat popstate, sehingga tombol Kembali Android kembali ke bagian sebelumnya, bukan langsung ke Panel Operasional. Navigasi tab mobile Kasir juga dicatat ke riwayat.
+
+Pemasangan: salin seluruh isi folder ini ke root repository atfarm. Jangan menimpa/menghapus folder .git atau icons. Commit dan push menggunakan alur GitHub yang normal setelah remote/local sudah sinkron. Jangan gunakan setupDatabase().
+
+Catatan: perubahan ini hanya memperbaiki riwayat navigasi UI. Tidak mengubah Apps Script backend, database, akun, stok, atau transaksi.
