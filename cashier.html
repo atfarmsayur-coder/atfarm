@@ -91,6 +91,7 @@
 
 
 .catalog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.catalog-head h3{margin:0}.catalog-refresh{flex:0 0 auto;padding:10px 13px;font-size:12px;white-space:nowrap}.catalog-refresh:disabled{opacity:.65;cursor:wait}.catalog-update-status{min-height:16px;margin:0 0 7px}
+.pending-sales{display:none;background:#fff8e8;border:1px solid #f0d69a;border-radius:11px;padding:10px;margin:8px 0;color:#5b481c}.pending-sales.show{display:block}.pending-sale-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #f0e2bf}.pending-sale-row button{background:#176b43;color:#fff;padding:8px 10px;font-size:11px;white-space:nowrap}.pending-sale-row small{display:block;color:#776a4b;margin-top:3px}
 @media(max-width:380px){.catalog-head{align-items:flex-start;flex-wrap:wrap}.catalog-refresh{width:100%}}
 
 .payment-entry{align-items:flex-end}.payment-amount{min-width:0;flex:1.35}
@@ -101,7 +102,7 @@
 <main id="app" class="hidden">
 
 <div class="layout"><section id="catalogSection">
-<div class="card"><div class="row"><input id="search" placeholder="Cari sayur, buah, bumbu..." oninput="renderProducts()"><button onclick="newCart()">+ PELANGGAN</button></div><div class="tabs" id="cartTabs"></div></div>
+<div class="card"><div class="row"><input id="search" placeholder="Cari sayur, buah, bumbu..." oninput="renderProducts()"><button onclick="newCart()">+ PELANGGAN</button></div><div class="tabs" id="cartTabs"></div><div id="pendingSalesNotice" class="pending-sales" aria-live="polite"></div></div>
 <div class="card"><div class="catalog-head"><h3>Katalog Produk</h3><button id="refreshCatalogBtn" class="secondary catalog-refresh" onclick="refreshCatalog()">↻ UPDATE DATA</button></div><div id="catalogUpdateStatus" class="muted catalog-update-status" aria-live="polite"></div><div id="products" class="grid"></div></div></section>
 <section id="cartSection"><div class="card" id="cartMainCard"><h3 id="cartTitle">Keranjang pelanggan</h3><div id="cartLines"></div><div class="row" style="margin-top:10px"><button class="secondary" onclick="saveDraft()">SIMPAN KERANJANG</button><button class="secondary" onclick="clearCart()">KOSONGKAN</button></div><p class="muted">Total tagihan</p><div id="total" class="total">Rp0</div>
 <div class="card" style="margin:10px 0;background:#f6fbf7"><b>Identitas pembeli (opsional)</b><div class="row" style="margin:8px 0"><button class="secondary" id="generalBtn" onclick="setGeneral()">PELANGGAN UMUM</button><button class="secondary" id="memberBtn" onclick="showMemberTools()">PILIH / DAFTAR MEMBER</button></div><div id="memberTools" class="hidden"><label>Cari member (nama / nomor HP)</label><div class="row"><input id="memberQuery" placeholder="Nomor HP atau nama"><button onclick="searchMembers()">CARI</button></div><div id="memberResults" class="muted"></div><hr><b>Daftarkan member baru</b><input id="newMemberName" placeholder="Nama lengkap"><br><br><input id="newMemberPhone" placeholder="Nomor HP"><br><br><input id="newMemberAddress" placeholder="Alamat (opsional)"><br><br><button class="secondary" onclick="registerMember()">SIMPAN MEMBER</button><div id="memberMsg" class="muted"></div></div><p id="buyerStatus" class="muted">Mode pelanggan umum. Tidak perlu mengisi identitas.</p></div><label>Nama / label nota (opsional)</label><input id="customer" placeholder="Pelanggan umum"><div class="row payment-entry"><div class="payment-amount"><label for="paid">Uang diterima (Rp)</label><input id="paid" type="number" min="0" step="1" inputmode="numeric" value="" placeholder="Masukkan nominal" oninput="updatePaymentPreview()"></div><div><label for="method">Metode</label><select id="method" onchange="updatePaymentPreview()"><option>TUNAI</option><option>TRANSFER</option><option>QRIS</option></select></div></div><div id="paymentPreview" class="card" style="background:#f4faf5;margin-top:9px"></div>
@@ -170,7 +171,7 @@ function boot(){
  loadLocalProfilePhoto();
  document.getElementById('accountRole').textContent=({ADMIN_PUSAT:'ADMIN PUSAT',ADMIN_CABANG:'ADMIN CABANG',MANAGER:'MANAGER',KETUA:'KETUA',KASIR:'KASIR'}[String(user.role||'').toUpperCase()]||String(user.role||'KARYAWAN').replace(/_/g,' '));
  document.getElementById('accountBranch').textContent='Cabang: memuat...';
- restore();renderCarts();resetPaymentInputs();setGeneral();
+ restore();renderCarts();renderPendingSalesNotice();resetPaymentInputs();setGeneral();
  document.getElementById('paid').addEventListener('input',updatePaymentPreview);
  document.getElementById('method').addEventListener('change',updatePaymentPreview);
  try{setMobileView('catalog')}catch(e){console.error('Navigasi mobile:',e)}
@@ -334,7 +335,7 @@ function newCart(){selectedMember=null;carts.push(blankCart());active=carts.leng
 function switchCart(i){if(i===active)return;active=i;selectedMember=null;resetPaymentInputs();persist();renderCarts();setGeneral()}
 function goToPaymentForCart(i){if(i!==active){active=i;selectedMember=null;resetPaymentInputs();persist();renderCarts();setGeneral()}setMobileView('cart');const paid=document.getElementById('paid');const section=document.getElementById('cartSection');if(section)section.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>{if(paid){paid.value='';updatePaymentPreview();paid.focus({preventScroll:true})}},350)}
 function addItem(id,qty=1){let p=products.find(x=>String(x.productId)===String(id));if(!p)return;let c=current(),it=c.items.find(x=>String(x.productId)===String(id));if(it)it.quantity=Number(it.quantity)+Number(qty);else c.items.push({productId:id,productName:p.productName,unit:p.priceUnit,price:p.sellingPrice,quantity:Number(qty)});persist();renderCarts()}
-function renderCarts(){document.getElementById('buyerStatus').textContent='Mode pelanggan umum. Tidak perlu mengisi identitas.';document.getElementById('memberTools').classList.add('hidden');document.getElementById('cartTabs').innerHTML=carts.map((c,i)=>`<div class="cart-tab-wrap"><button class="tab ${i===active?'active':''}" onclick="switchCart(${i})">${esc(c.label)} (${c.items.length})</button><button class="tab-close" title="Hapus ${esc(c.label)}" aria-label="Hapus ${esc(c.label)}" onclick="deleteCart(${i})">×</button><button class="tab-pay" type="button" title="Ke pembayaran ${esc(c.label)}" aria-label="Ke kolom uang diterima untuk ${esc(c.label)}" onclick="goToPaymentForCart(${i})">✓</button></div>`).join('');let c=current();document.getElementById('cartTitle').textContent=c.label;document.getElementById('customer').value=selectedMember?selectedMember.memberName:'Pelanggan umum';document.getElementById('cartLines').innerHTML=c.items.map((it,i)=>`<div class="cartline"><span><b>${esc(it.productName)}</b><small class="muted"><br>${money(it.price)} / ${esc(it.unit)}</small></span><input type="number" min=".001" step=".001" value="${it.quantity}" onchange="setQty(${i},this.value)"><button class="danger" onclick="removeItem(${i})">HAPUS</button></div>`).join('')||'<p class="muted">Keranjang kosong.</p>';document.getElementById('total').textContent=money(c.items.reduce((s,x)=>s+x.quantity*x.price,0));let count=carts.reduce((n,x)=>n+x.items.length,0);let badge=document.getElementById('navCartCount');if(badge)badge.textContent=count;updatePaymentPreview()}
+function renderCarts(){document.getElementById('buyerStatus').textContent='Mode pelanggan umum. Tidak perlu mengisi identitas.';document.getElementById('memberTools').classList.add('hidden');document.getElementById('cartTabs').innerHTML=carts.map((c,i)=>`<div class="cart-tab-wrap"><button class="tab ${i===active?'active':''}" onclick="switchCart(${i})">${esc(c.label)} (${c.items.length})</button><button class="tab-close" title="Hapus ${esc(c.label)}" aria-label="Hapus ${esc(c.label)}" onclick="deleteCart(${i})">×</button><button class="tab-pay" type="button" title="Ke pembayaran ${esc(c.label)}" aria-label="Ke kolom uang diterima untuk ${esc(c.label)}" onclick="goToPaymentForCart(${i})">✓</button></div>`).join('');let c=current();document.getElementById('cartTitle').textContent=c.label;document.getElementById('customer').value=selectedMember?selectedMember.memberName:'Pelanggan umum';document.getElementById('cartLines').innerHTML=c.items.map((it,i)=>`<div class="cartline"><span><b>${esc(it.productName)}</b><small class="muted"><br>${money(it.price)} / ${esc(it.unit)}</small></span><input type="number" min=".001" step=".001" value="${it.quantity}" onchange="setQty(${i},this.value)"><button class="danger" onclick="removeItem(${i})">HAPUS</button></div>`).join('')||'<p class="muted">Keranjang kosong.</p>';document.getElementById('total').textContent=money(c.items.reduce((s,x)=>s+x.quantity*x.price,0));let count=carts.reduce((n,x)=>n+x.items.length,0);let badge=document.getElementById('navCartCount');if(badge)badge.textContent=count;updatePaymentPreview();renderPendingSalesNotice()}
 function deleteCart(i){
  const target=carts[i];if(!target)return;
  const msg=target.items.length
@@ -445,8 +446,7 @@ function finishCartAfterSave(cartId){
  else if(wasActive){active=Math.min(completedIndex,carts.length-1);}
  if(wasActive){selectedMember=null;resetPaymentInputs();setGeneral();}
  persist();renderCarts();
- // Setelah transaksi pelanggan aktif berhasil disimpan, tetap di menu PRODUK.
- // Tab transaksi yang selesai ditutup; tab pelanggan berikutnya otomatis aktif.
+ // Fokus tetap di menu PRODUK; hanya tab pelanggan yang selesai ditutup.
  if(wasActive)setMobileView('catalog');
 }
 
@@ -469,12 +469,53 @@ function rollbackSaleState(meta,error){
  alert('PENYIMPANAN TRANSAKSI GAGAL. Keranjang pelanggan sebelumnya sudah dipulihkan.\n\n'+(error&&error.message||'Periksa koneksi dan coba simpan kembali.'));
 }
 function makeRollbackMeta(cart,index){return {_rollback:{cart:JSON.parse(JSON.stringify(cart)),index:index,member:selectedMember?JSON.parse(JSON.stringify(selectedMember)):null,paid:Number(document.getElementById('checkoutPaid').value||0),method:document.getElementById('checkoutMethod').value||'TUNAI',customerInput:document.getElementById('customer').value||'Pelanggan umum'}};}
+function readPendingSales(){try{return JSON.parse(localStorage.getItem('atfarm_pending_sales')||'[]')}catch(e){return []}}
+function writePendingSales(rows){localStorage.setItem('atfarm_pending_sales',JSON.stringify(rows||[]));renderPendingSalesNotice()}
+function renderPendingSalesNotice(){
+ const el=document.getElementById('pendingSalesNotice');if(!el)return;
+ const q=readPendingSales();
+ if(!q.length){el.classList.remove('show');el.innerHTML='';return;}
+ el.classList.add('show');
+ el.innerHTML='<b>Transaksi menunggu sinkronisasi ('+q.length+')</b><div class="muted" style="margin-top:3px">Transaksi sudah diamankan di perangkat. Jika pengiriman gagal, kembalikan transaksi untuk diperiksa atau dicoba lagi.</div>'+q.map((item,i)=>{
+  const snap=item._rollback||{},cart=snap.cart||{},total=(item.items||[]).reduce((n,x)=>{const original=(cart.items||[]).find(y=>y.productId===x.productId);return n+(Number(x.quantity)||0)*(Number(original&&original.price)||0)},0);
+  const busy=salesInFlight.has(String(item.syncId||cart.id||''));
+  return '<div class="pending-sale-row"><span><b>'+esc(cart.label||item.customerLabel||('Transaksi '+(i+1)))+'</b><small>'+money(total)+' · '+(busy?'Sedang dikirim':'Belum dikonfirmasi server')+'</small></span><button '+(busy?'disabled':'')+' onclick="restorePendingSale(\''+String(item.syncId||cart.id||'').replace(/'/g,'')+'\')">KEMBALIKAN</button></div>';
+ }).join('');
+}
+function restorePendingSale(syncId){
+ const q=readPendingSales(),idx=q.findIndex(x=>String(x.syncId||'')===String(syncId));if(idx<0)return;
+ const item=q[idx];if(salesInFlight.has(String(syncId))){alert('Transaksi masih dalam proses pengiriman. Tunggu hasilnya terlebih dahulu.');return;}
+ const snap=item._rollback;if(!snap||!snap.cart){alert('Data pemulihan transaksi tidak lengkap. Jangan hapus data antrean; hubungi pengelola.');return;}
+ q.splice(idx,1);localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));
+ const restored=JSON.parse(JSON.stringify(snap.cart));let existing=carts.findIndex(x=>String(x.id)===String(restored.id));
+ if(existing>=0)carts[existing]=restored;else carts.splice(Math.max(0,Math.min(Number(snap.index)||0,carts.length)),0,restored);
+ active=carts.findIndex(x=>String(x.id)===String(restored.id));selectedMember=snap.member||null;
+ closeCheckoutModal();const paid=document.getElementById('paid');if(paid)paid.value=snap.paid?String(snap.paid):'';const method=document.getElementById('method');if(method)method.value=snap.method||'TUNAI';const customer=document.getElementById('customer');if(customer)customer.value=snap.customerInput||'Pelanggan umum';
+ persist();renderCarts();if(selectedMember){const st=document.getElementById('buyerStatus');if(st)st.textContent='Member: '+(selectedMember.memberName||'');}
+ setMobileView('cart');renderPendingSalesNotice();alert('Transaksi sebelumnya dikembalikan ke Keranjang. Periksa lalu tekan LANJUT KE PENOTALAN dan simpan kembali.');
+}
+function removePendingSale(syncId){const q=readPendingSales();const item=q.find(x=>String(x.syncId||'')===String(syncId));if(item&&salesInFlight.has(String(syncId)))return false;writePendingSales(q.filter(x=>String(x.syncId||'')!==String(syncId)));return true;}
+function sendPendingSale(payload,printWindow){
+ const syncId=String(payload.syncId||'');if(!navigator.onLine||!token)return;
+ if(salesInFlight.has(syncId))return;
+ salesInFlight.add(syncId);renderPendingSalesNotice();
+ call('uiCreateSale',token,payload).then(r=>{
+  removePendingSale(syncId);
+  if(printWindow)printReceipt(r,payload,printWindow);
+  const info=document.getElementById('syncInfo');if(info)info.textContent='Transaksi '+(payload.customerLabel||'pelanggan')+' berhasil disimpan online.';
+  loadReceivables();
+ }).catch(e=>{
+  if(printWindow)printWindow.close();
+  const info=document.getElementById('syncInfo');if(info)info.textContent='Transaksi belum terkonfirmasi: '+e.message+'. Data tetap aman di antrean perangkat.';
+  renderPendingSalesNotice();
+ }).finally(()=>{salesInFlight.delete(syncId);renderPendingSalesNotice()});
+}
 function commitSale(shouldPrint){
  const targetId=checkoutCartId||String(current().id);
  const targetIndex=carts.findIndex(x=>String(x.id)===String(targetId));
  let c=targetIndex>=0?carts[targetIndex]:current();
  if(!c.items.length)return alert('Keranjang masih kosong.');
- if(salesInFlight.has(c.id))return;
+ if(salesInFlight.has(String(c.id)))return;
  const total=checkoutCartId?checkoutTotalSnapshot:c.items.reduce((sum,item)=>sum+(Number(item.quantity)||0)*(Number(item.price)||0),0),received=Math.max(0,Number(document.getElementById('checkoutPaid').value||0));
  const method=document.getElementById('checkoutMethod').value;
  if(method!=='TUNAI'&&received>total){alert('Pembayaran non-tunai tidak boleh melebihi total.');return}
@@ -483,33 +524,31 @@ function commitSale(shouldPrint){
  const cartSnapshot=JSON.parse(JSON.stringify(c)), originalIndex=targetIndex>=0?targetIndex:active;
  const rollback=makeRollbackMeta(cartSnapshot,originalIndex);
  const payload={branchId,customerLabel:customerLabel,customerId:selectedMember?selectedMember.memberId:'',items:c.items.map(x=>({productId:x.productId,quantity:x.quantity})),paidAmount:Math.min(received,total),cashReceived:method==='TUNAI'?received:Math.min(received,total),paymentMethod:method,syncId:c.id,...rollback};
- if(!navigator.onLine){
-  if(shouldPrint){alert('Perangkat sedang offline. Transaksi masuk antrean lokal dan nota dapat dicetak setelah transaksi berhasil disinkronkan.');}
-  let q=JSON.parse(localStorage.getItem('atfarm_pending_sales')||'[]');q.push(payload);localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));
-  closeCheckoutModal();finishCartAfterSave(c.id);
-  if(!shouldPrint)document.getElementById('syncInfo')&&(document.getElementById('syncInfo').textContent='Transaksi tersimpan di antrean perangkat; menunggu koneksi untuk disinkronkan.');
-  if(shouldPrint)alert('Offline: transaksi masuk antrean lokal. Belum menjadi transaksi resmi sampai tersinkron.');
-  return;
- }
  let printWindow=null;
- if(shouldPrint){printWindow=window.open('','_blank','width=380,height=700');if(!printWindow){alert('Jendela cetak diblokir browser. Izinkan pop-up untuk aplikasi ini, lalu coba SIMPAN + CETAK NOTA.');return}}
- salesInFlight.add(c.id);
- const buttons=document.querySelectorAll('.checkout-actions button');buttons.forEach(b=>b.disabled=true);
- // Untuk SIMPAN SAJA, serahkan pelanggan ke kasir berikutnya segera; penyimpanan berjalan di latar belakang.
- if(!shouldPrint){closeCheckoutModal();}
- call('uiCreateSale',token,payload).then(r=>{
-  if(shouldPrint){closeCheckoutModal();printReceipt(r,payload,printWindow);}
-  else if(printWindow)printWindow.close();
-  finishCartAfterSave(c.id);
-  loadReceivables();
- }).catch(e=>{
-  if(printWindow)printWindow.close();
-  if(!shouldPrint)rollbackSaleState(payload,e);
-  else alert('Transaksi gagal disimpan: '+e.message);
- }).finally(()=>{salesInFlight.delete(c.id);buttons.forEach(b=>b.disabled=false)});
+ if(shouldPrint&&navigator.onLine){printWindow=window.open('','_blank','width=380,height=700');if(!printWindow){alert('Jendela cetak diblokir browser. Izinkan pop-up untuk aplikasi ini, lalu coba SIMPAN + CETAK NOTA.');return}}
+ // Simpan antrean lokal terlebih dahulu. Setelah aman di perangkat, langsung alihkan kasir ke pelanggan berikutnya.
+ try{
+  const q=readPendingSales();if(!q.some(x=>String(x.syncId||'')===String(payload.syncId)))q.push(payload);
+  localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));
+ }catch(storageError){if(printWindow)printWindow.close();alert('Transaksi belum dapat diamankan di perangkat. Ruang penyimpanan mungkin penuh. Keranjang tidak dihapus.');return;}
+ closeCheckoutModal();finishCartAfterSave(c.id);renderPendingSalesNotice();
+ const info=document.getElementById('syncInfo');if(info)info.textContent='Transaksi diamankan di perangkat. Pengiriman ke server berjalan di latar belakang.';
+ if(shouldPrint&&!navigator.onLine){if(printWindow)printWindow.close();alert('Transaksi masuk antrean offline. Nota dapat dicetak setelah transaksi berhasil disinkronkan.');}
+ if(navigator.onLine)sendPendingSale(payload,printWindow);
 }
+
 function printReceipt(r,p,w){if(!w)return;let lines=p.items.map(x=>{let prod=products.find(y=>y.productId===x.productId);let price=prod?Number(prod.sellingPrice):0;return `<tr><td>${esc(prod?prod.productName:x.productId)}<br>${x.quantity} x ${money(price)}</td><td style="text-align:right">${money(x.quantity*price)}</td></tr>`}).join('');w.document.write(`<html><head><title>Nota ${r.receiptNumber}</title></head><body style="font:12px monospace;width:300px;margin:12px auto"><center><b style="font-size:16px">AT FARM SAYUR</b><br>NOTA PENJUALAN</center><hr>Nota: ${esc(r.receiptNumber)}<br>Pelanggan: ${esc(p.customerLabel)}<br>Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%">${lines}</table><hr>Total: <b>${money(r.salesTotal)}</b><br>Dibayar: ${money(r.paidTotal)}<br>Sisa: ${money(r.remaining)}<br>Uang diterima: ${money(r.cashReceived||p.paidAmount)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus)}<hr><center>Terima kasih telah berbelanja</center><script>window.print()<\/script></body></html>`);w.document.close()}
-async function syncQueue(silent=false){if(!navigator.onLine){if(!silent)alert('Perangkat masih offline. Antrean tetap aman di HP.');return;}let q=JSON.parse(localStorage.getItem('atfarm_pending_sales')||'[]');if(!q.length){if(!silent)alert('Tidak ada antrean transaksi.');return;}let done=0;while(q.length){const item=q[0];try{await call('uiCreateSale',token,item);q.shift();done++;localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));}catch(e){localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));const info=document.getElementById('syncInfo');if(info)info.textContent='Sinkronisasi tertunda: '+e.message+'. Antrean tidak dihapus; coba lagi saat jaringan stabil.';if(!silent)alert('Sinkronisasi tertunda. Data transaksi tetap tersimpan di perangkat.\n'+e.message);return;}}if(done){const info=document.getElementById('syncInfo');if(info)info.textContent=done+' transaksi berhasil disinkronkan ke server.';if(!silent)alert(done+' transaksi berhasil disinkronkan.');loadReceivables()}}
+async function syncQueue(silent=false){
+ if(!navigator.onLine){if(!silent)alert('Perangkat masih offline. Antrean tetap aman di HP.');return;}
+ let q=readPendingSales();if(!q.length){if(!silent)alert('Tidak ada antrean transaksi.');renderPendingSalesNotice();return;}
+ let done=0;
+ for(const item of q){const id=String(item.syncId||'');if(salesInFlight.has(id))continue;salesInFlight.add(id);renderPendingSalesNotice();try{
+  await call('uiCreateSale',token,item);removePendingSale(id);done++;
+ }catch(e){const info=document.getElementById('syncInfo');if(info)info.textContent='Sinkronisasi tertunda: '+e.message+'. Antrean tidak dihapus; transaksi dapat dikembalikan untuk dicoba lagi.';salesInFlight.delete(id);renderPendingSalesNotice();if(!silent)alert('Sinkronisasi tertunda. Data transaksi tetap tersimpan di perangkat.\n'+e.message);return;
+ }finally{salesInFlight.delete(id);renderPendingSalesNotice();}}
+ if(done){const info=document.getElementById('syncInfo');if(info)info.textContent=done+' transaksi berhasil disinkronkan ke server.';if(!silent)alert(done+' transaksi berhasil disinkronkan.');loadReceivables();}
+}
+
 window.addEventListener('online',()=>{if(token)setTimeout(()=>syncQueue(true),1200)});
 function renderReceivablesReadOnly(rows,targetId){const el=document.getElementById(targetId);if(!el)return;el.innerHTML=(rows||[]).map(x=>`<div class="card"><b>${esc(x.customerLabel)}</b><div class="muted">${esc(x.receiptNumber)}</div>Total ${money(x.salesTotal)} · Dibayar ${money(x.paidTotal)}<br><b>Sisa ${money(x.remaining)}</b></div>`).join('')||'<p class="muted">Tidak ada piutang.</p>';}
 function loadReceivables(){call('uiListReceivables',token,branchId).then(rows=>{renderReceivablesReadOnly(rows,'receivables');renderReceivablesReadOnly(rows,'profileReceivables')}).catch(e=>{const msg='<p class="muted">Piutang belum dapat dimuat: '+esc(e.message)+'</p>';document.getElementById('receivables').innerHTML=msg;document.getElementById('profileReceivables').innerHTML=msg})}
