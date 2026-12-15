@@ -109,7 +109,7 @@
  <div class="qty-modal-panel">
   <div class="qty-modal-head"><div><small class="muted">PILIH PRODUK</small><h3 id="qtyModalTitle">Produk</h3><div id="qtyModalPrice" class="price"></div></div><button class="qty-close" onclick="closeProductModal()" aria-label="Tutup">×</button></div>
   <label for="qtyModalValue">Jumlah</label>
-  <div class="qty-entry"><input id="qtyModalValue" type="text" inputmode="decimal" autocomplete="off" value="1" onfocus="this.select()" oninput="updateQtyModalTotal()" onkeydown="handleQtyEnter(event)"><select id="qtyModalUnit" onchange="updateQtyModalTotal()"></select></div>
+  <div class="qty-entry"><form id="qtyEnterForm" onsubmit="submitQtyForm(event)" style="margin:0;min-width:0"><input id="qtyModalValue" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="1" onfocus="this.select()" oninput="updateQtyModalTotal()" onkeydown="handleQtyEnter(event)" onkeyup="handleQtyEnter(event)"><button type="submit" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;padding:0;opacity:0;pointer-events:none">Selesai</button></form><select id="qtyModalUnit" tabindex="-1" onchange="updateQtyModalTotal()"></select></div>
   <div id="qtyModalPresets" class="qty-presets"></div>
   <div class="qty-modal-total"><span>Subtotal</span><strong id="qtyModalSubtotal">Rp0</strong></div>
   <button class="qty-add" onclick="addModalProductToCart()">MASUKKAN KE KERANJANG</button>
@@ -279,12 +279,20 @@ function openProductModal(id){
  setTimeout(()=>{const q=document.getElementById('qtyModalValue');q.focus();q.select();},80);
 }
 function handleQtyEnter(event){
- // Tombol Enter/Brkt pada keyboard HP langsung menjalankan aksi MASUKKAN KE KERANJANG.
- const isEnter=event.key==='Enter'||event.key==='NumpadEnter'||event.keyCode===13||event.which===13;
+ // Beberapa keyboard Android mengirim Enter pada keydown, sebagian pada keyup.
+ const key=String(event.key||'').toLowerCase();
+ const isEnter=key==='enter'||key==='numpadenter'||event.keyCode===13||event.which===13;
  if(!isEnter)return;
  event.preventDefault();
  event.stopPropagation();
+ if(event.type==='keyup')return; // Hindari aksi ganda pada keyboard yang mengirim kedua event.
  addModalProductToCart();
+}
+function submitQtyForm(event){
+ // Jalur submit form menangkap tombol aksi IME Android meskipun keydown tidak dikirim.
+ if(event){event.preventDefault();event.stopPropagation();}
+ addModalProductToCart();
+ return false;
 }
 function closeProductModal(){document.getElementById('productQtyModal').classList.add('hidden');modalProductId=''}
 function setQtyPreset(value,unit){
