@@ -147,7 +147,7 @@
  </div>
 </div>
 <script>
-const API=location.href.split('?')[0],KEY='atfarm_cashier_state_v1';let token='',user=null,products=[],carts=[],active=0,branchId='',selectedMember=null,memberSearchCache=[];
+const API=location.href.split('?')[0],KEY='atfarm_cashier_state_v1';let token='',user=null,products=[],carts=[],active=0,branchId='',selectedMember=null,memberSearchCache=[],checkoutCartId=null,checkoutTotalSnapshot=0;
 const money=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const salesInFlight=new Set();
 function call(fn,...args){return window.atFarmCall(fn,...args)}
@@ -411,23 +411,27 @@ function updatePaymentPreview(){
 function cartTotal(){return current().items.reduce((s,x)=>s+Number(x.quantity)*Number(x.price),0)}
 function openCheckoutModal(){
  const c=current();if(!c.items.length)return alert('Keranjang masih kosong.');
- document.getElementById('checkoutTotal').textContent=money(cartTotal());
+ // Kunci identitas dan total keranjang yang sedang ditotal agar ringkasan tidak membaca tab lain.
+ checkoutCartId=String(c.id);
+ checkoutTotalSnapshot=c.items.reduce((sum,item)=>sum+(Number(item.quantity)||0)*(Number(item.price)||0),0);
+ document.getElementById('checkoutTotal').textContent=money(checkoutTotalSnapshot);
  document.getElementById('checkoutMethod').value=document.getElementById('method').value||'TUNAI';
- document.getElementById('checkoutPaid').value=document.getElementById('paid').value||'';
+ // Setiap penotalan baru dimulai dari kolom nominal kosong.
+ document.getElementById('checkoutPaid').value='';
  document.getElementById('checkoutModal').classList.remove('hidden');
  updateCheckoutPreview();
  setTimeout(()=>document.getElementById('checkoutPaid').focus(),50);
 }
-function closeCheckoutModal(){document.getElementById('checkoutModal').classList.add('hidden')}
+function closeCheckoutModal(){document.getElementById('checkoutModal').classList.add('hidden');checkoutCartId=null;checkoutTotalSnapshot=0}
 function updateCheckoutPreview(){
- const total=cartTotal(),received=Math.max(0,Number(document.getElementById('checkoutPaid').value||0));
+ const total=checkoutCartId?checkoutTotalSnapshot:cartTotal(),received=Math.max(0,Number(document.getElementById('checkoutPaid').value||0));
  const method=document.getElementById('checkoutMethod').value;
  const applied=Math.min(total,received),change=method==='TUNAI'?Math.max(0,received-total):0,remaining=Math.max(0,total-applied);
  document.getElementById('checkoutSumTotal').textContent=money(total);
  document.getElementById('checkoutSumPaid').textContent=money(received);
  document.getElementById('checkoutChange').textContent=money(change);
  document.getElementById('checkoutRemaining').textContent=money(remaining);
- document.getElementById('checkoutMessage').textContent=method!=='TUNAI'&&received>total?'Pembayaran non-tunai tidak boleh melebihi total.':remaining>0?'Pembayaran kurang. Transaksi akan tercatat BELUM LUNAS.':change>0?'Pembayaran cukup. Kembalian akan diberikan kepada pembeli.':'Nominal pembayaran sesuai.';
+ document.getElementById('checkoutMessage').textContent=method!=='TUNAI'&&received>total?'Pembayaran non-tunai tidak boleh melebihi total.':received<=0&&total>0?'Masukkan nominal pembayaran.':remaining>0?'Pembayaran kurang. Transaksi akan tercatat BELUM LUNAS.':change>0?'Pembayaran cukup. Kembalian akan diberikan kepada pembeli.':'Nominal pembayaran sesuai.';
 }
 function finishCartAfterSave(cartId){
  const completedIndex=carts.findIndex(x=>String(x.id)===String(cartId));
@@ -462,13 +466,17 @@ function rollbackSaleState(meta,error){
 }
 function makeRollbackMeta(cart,index){return {_rollback:{cart:JSON.parse(JSON.stringify(cart)),index:index,member:selectedMember?JSON.parse(JSON.stringify(selectedMember)):null,paid:Number(document.getElementById('checkoutPaid').value||0),method:document.getElementById('checkoutMethod').value||'TUNAI',customerInput:document.getElementById('customer').value||'Pelanggan umum'}};}
 function commitSale(shouldPrint){
- let c=current();if(!c.items.length)return alert('Keranjang masih kosong.');
+ const targetId=checkoutCartId||String(current().id);
+ const targetIndex=carts.findIndex(x=>String(x.id)===String(targetId));
+ let c=targetIndex>=0?carts[targetIndex]:current();
+ if(!c.items.length)return alert('Keranjang masih kosong.');
  if(salesInFlight.has(c.id))return;
- const total=cartTotal(),received=Math.max(0,Number(document.getElementById('checkoutPaid').value||0));
+ const total=checkoutCartId?checkoutTotalSnapshot:c.items.reduce((sum,item)=>sum+(Number(item.quantity)||0)*(Number(item.price)||0),0),received=Math.max(0,Number(document.getElementById('checkoutPaid').value||0));
  const method=document.getElementById('checkoutMethod').value;
  if(method!=='TUNAI'&&received>total){alert('Pembayaran non-tunai tidak boleh melebihi total.');return}
+ if(targetIndex>=0)active=targetIndex;
  const customerLabel=selectedMember?selectedMember.memberName:(document.getElementById('customer').value.trim()||'Pelanggan umum');
- const cartSnapshot=JSON.parse(JSON.stringify(c)), originalIndex=active;
+ const cartSnapshot=JSON.parse(JSON.stringify(c)), originalIndex=targetIndex>=0?targetIndex:active;
  const rollback=makeRollbackMeta(cartSnapshot,originalIndex);
  const payload={branchId,customerLabel:customerLabel,customerId:selectedMember?selectedMember.memberId:'',items:c.items.map(x=>({productId:x.productId,quantity:x.quantity})),paidAmount:Math.min(received,total),cashReceived:method==='TUNAI'?received:Math.min(received,total),paymentMethod:method,syncId:c.id,...rollback};
  if(!navigator.onLine){
