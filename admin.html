@@ -634,4 +634,4 @@ function editV18Staff(id){const u=v18Users.find(x=>x.userId===id);if(!u)return;$
 async function saveV18Staff(){try{const branchIds=String((activeAdminUser||{}).role||'').toUpperCase()==='ADMIN_CABANG'?[(v18Branches||[])[0].branchId]:[...document.querySelectorAll('.staffBranch:checked')].map(x=>x.value);const p={userId:$('staffEditId').value,displayName:$('staffName').value,username:$('staffUsername').value,password:$('staffPassword').value,role:$('staffRole').value,branchIds};const r=String((activeAdminUser||{}).role||'').toUpperCase()==='ADMIN_CABANG'?await call('uiBranchSaveStaff',token,p):await call('uiV18SaveUser',token,p);$('staffMsg').textContent=r.created?'Akun karyawan berhasil dibuat: '+r.userId:'Data karyawan berhasil diperbarui.';resetV18Staff();await loadV18Users()}catch(e){$('staffMsg').textContent='Gagal: '+e.message}}
 
 
-</script></body></html>
+</script><script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(function(e){console.warn("Offline cache:",e)})}</script></body></html>
