@@ -1,4 +1,4 @@
-const CACHE='atfarm-v56-ready-status';
+const CACHE='atfarm-v57-ready-kosong-buttons';
 const FILES=['./','./index.html','./operational.html','./admin.html','./cashier.html','./config.js','./api.js','./manifest.webmanifest','./logo-at-farm-asli.jpeg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE)await caches.delete(k);await self.clients.claim()})())});
