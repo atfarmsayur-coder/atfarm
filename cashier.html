@@ -141,6 +141,7 @@
 <script>
 const API=location.href.split('?')[0],KEY='atfarm_cashier_state_v1';let token='',user=null,products=[],carts=[],active=0,branchId='',selectedMember=null,memberSearchCache=[];
 const money=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+const salesInFlight=new Set();
 function call(fn,...args){return window.atFarmCall(fn,...args)}
 function redirectToOperational(){
   // Kembali ke halaman awal PWA GitHub Pages yang dipakai pengguna.
@@ -389,32 +390,61 @@ function finishCurrentCartAfterSave(){
  setMobileView(hasNextCustomer?'cart':'catalog');
 }
 
+function rollbackSaleState(meta,error){
+ const snap=meta&&meta._rollback;
+ if(!snap||!snap.cart)return;
+ if(!carts.some(x=>x.id===snap.cart.id)){
+  const at=Math.max(0,Math.min(Number(snap.index)||0,carts.length));
+  carts.splice(at,0,snap.cart);
+ }
+ active=Math.max(0,carts.findIndex(x=>x.id===snap.cart.id));
+ selectedMember=snap.member||null;
+ closeCheckoutModal();
+ const paid=document.getElementById('paid');if(paid)paid.value=String(snap.paid||0);
+ const method=document.getElementById('method');if(method)method.value=snap.method||'TUNAI';
+ const customer=document.getElementById('customer');if(customer)customer.value=snap.customerInput||'Pelanggan umum';
+ persist();renderCarts();
+ if(selectedMember){const st=document.getElementById('buyerStatus');if(st)st.textContent='Member: '+(selectedMember.memberName||'');}
+ setMobileView('cart');
+ alert('PENYIMPANAN TRANSAKSI GAGAL. Keranjang pelanggan sebelumnya sudah dipulihkan.\n\n'+(error&&error.message||'Periksa koneksi dan coba simpan kembali.'));
+}
+function makeRollbackMeta(cart,index){return {_rollback:{cart:JSON.parse(JSON.stringify(cart)),index:index,member:selectedMember?JSON.parse(JSON.stringify(selectedMember)):null,paid:Number(document.getElementById('checkoutPaid').value||0),method:document.getElementById('checkoutMethod').value||'TUNAI',customerInput:document.getElementById('customer').value||'Pelanggan umum'}};}
 function commitSale(shouldPrint){
  let c=current();if(!c.items.length)return alert('Keranjang masih kosong.');
+ if(salesInFlight.has(c.id))return;
  const total=cartTotal(),received=Math.max(0,Number(document.getElementById('checkoutPaid').value||0));
  const method=document.getElementById('checkoutMethod').value;
  if(method!=='TUNAI'&&received>total){alert('Pembayaran non-tunai tidak boleh melebihi total.');return}
  const customerLabel=selectedMember?selectedMember.memberName:(document.getElementById('customer').value.trim()||'Pelanggan umum');
- const payload={branchId,customerLabel:customerLabel,customerId:selectedMember?selectedMember.memberId:'',items:c.items.map(x=>({productId:x.productId,quantity:x.quantity})),paidAmount:Math.min(received,total),cashReceived:method==='TUNAI'?received:Math.min(received,total),paymentMethod:method,syncId:c.id};
+ const cartSnapshot=JSON.parse(JSON.stringify(c)), originalIndex=active;
+ const rollback=makeRollbackMeta(cartSnapshot,originalIndex);
+ const payload={branchId,customerLabel:customerLabel,customerId:selectedMember?selectedMember.memberId:'',items:c.items.map(x=>({productId:x.productId,quantity:x.quantity})),paidAmount:Math.min(received,total),cashReceived:method==='TUNAI'?received:Math.min(received,total),paymentMethod:method,syncId:c.id,...rollback};
  if(!navigator.onLine){
   if(shouldPrint){alert('Perangkat sedang offline. Transaksi masuk antrean lokal dan nota dapat dicetak setelah transaksi berhasil disinkronkan.');}
   let q=JSON.parse(localStorage.getItem('atfarm_pending_sales')||'[]');q.push(payload);localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));
-  closeCheckoutModal();alert('Offline: transaksi masuk antrean lokal. Belum menjadi transaksi resmi sampai tersinkron.');
-  finishCurrentCartAfterSave();return;
+  closeCheckoutModal();finishCurrentCartAfterSave();
+  if(!shouldPrint)document.getElementById('syncInfo')&&(document.getElementById('syncInfo').textContent='Transaksi tersimpan di antrean perangkat; menunggu koneksi untuk disinkronkan.');
+  if(shouldPrint)alert('Offline: transaksi masuk antrean lokal. Belum menjadi transaksi resmi sampai tersinkron.');
+  return;
  }
  let printWindow=null;
  if(shouldPrint){printWindow=window.open('','_blank','width=380,height=700');if(!printWindow){alert('Jendela cetak diblokir browser. Izinkan pop-up untuk aplikasi ini, lalu coba SIMPAN + CETAK NOTA.');return}}
+ salesInFlight.add(c.id);
  const buttons=document.querySelectorAll('.checkout-actions button');buttons.forEach(b=>b.disabled=true);
+ // Untuk SIMPAN SAJA, serahkan pelanggan ke kasir berikutnya segera; penyimpanan berjalan di latar belakang.
+ if(!shouldPrint){closeCheckoutModal();finishCurrentCartAfterSave();}
  call('uiCreateSale',token,payload).then(r=>{
-  closeCheckoutModal();
-  if(shouldPrint)printReceipt(r,payload,printWindow);
+  if(shouldPrint){closeCheckoutModal();printReceipt(r,payload,printWindow);finishCurrentCartAfterSave();}
   else if(printWindow)printWindow.close();
-  finishCurrentCartAfterSave();
   loadReceivables();
- }).catch(e=>{if(printWindow)printWindow.close();alert('Transaksi gagal disimpan: '+e.message)}).finally(()=>buttons.forEach(b=>b.disabled=false));
+ }).catch(e=>{
+  if(printWindow)printWindow.close();
+  if(!shouldPrint)rollbackSaleState(payload,e);
+  else alert('Transaksi gagal disimpan: '+e.message);
+ }).finally(()=>{salesInFlight.delete(c.id);buttons.forEach(b=>b.disabled=false)});
 }
 function printReceipt(r,p,w){if(!w)return;let lines=p.items.map(x=>{let prod=products.find(y=>y.productId===x.productId);let price=prod?Number(prod.sellingPrice):0;return `<tr><td>${esc(prod?prod.productName:x.productId)}<br>${x.quantity} x ${money(price)}</td><td style="text-align:right">${money(x.quantity*price)}</td></tr>`}).join('');w.document.write(`<html><head><title>Nota ${r.receiptNumber}</title></head><body style="font:12px monospace;width:300px;margin:12px auto"><center><b style="font-size:16px">AT FARM SAYUR</b><br>NOTA PENJUALAN</center><hr>Nota: ${esc(r.receiptNumber)}<br>Pelanggan: ${esc(p.customerLabel)}<br>Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%">${lines}</table><hr>Total: <b>${money(r.salesTotal)}</b><br>Dibayar: ${money(r.paidTotal)}<br>Sisa: ${money(r.remaining)}<br>Uang diterima: ${money(r.cashReceived||p.paidAmount)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus)}<hr><center>Terima kasih telah berbelanja</center><script>window.print()<\/script></body></html>`);w.document.close()}
-function syncQueue(){if(!navigator.onLine)return alert('Perangkat masih offline.');let q=JSON.parse(localStorage.getItem('atfarm_pending_sales')||'[]');if(!q.length)return alert('Tidak ada antrean transaksi.');let chain=Promise.resolve(),done=0;q.forEach(p=>chain=chain.then(()=>call('uiCreateSale',token,p).then(()=>done++)));chain.then(()=>{localStorage.setItem('atfarm_pending_sales','[]');alert(done+' transaksi berhasil disinkronkan.');loadReceivables()}).catch(e=>alert('Sinkronisasi berhenti: '+e.message+'; antrean dipertahankan.'))}
+async function syncQueue(){if(!navigator.onLine)return alert('Perangkat masih offline.');let q=JSON.parse(localStorage.getItem('atfarm_pending_sales')||'[]');if(!q.length)return alert('Tidak ada antrean transaksi.');let done=0;while(q.length){const item=q[0];try{await call('uiCreateSale',token,item);q.shift();done++;localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));}catch(e){q.shift();localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));rollbackSaleState(item,e);return;}}alert(done+' transaksi berhasil disinkronkan.');loadReceivables()}
 function renderReceivablesReadOnly(rows,targetId){const el=document.getElementById(targetId);if(!el)return;el.innerHTML=(rows||[]).map(x=>`<div class="card"><b>${esc(x.customerLabel)}</b><div class="muted">${esc(x.receiptNumber)}</div>Total ${money(x.salesTotal)} · Dibayar ${money(x.paidTotal)}<br><b>Sisa ${money(x.remaining)}</b></div>`).join('')||'<p class="muted">Tidak ada piutang.</p>';}
 function loadReceivables(){call('uiListReceivables',token,branchId).then(rows=>{renderReceivablesReadOnly(rows,'receivables');renderReceivablesReadOnly(rows,'profileReceivables')}).catch(e=>{const msg='<p class="muted">Piutang belum dapat dimuat: '+esc(e.message)+'</p>';document.getElementById('receivables').innerHTML=msg;document.getElementById('profileReceivables').innerHTML=msg})}
 function loadProfileReceivables(){loadReceivables()}
