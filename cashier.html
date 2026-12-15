@@ -443,7 +443,9 @@ function finishCartAfterSave(cartId){
  else if(wasActive){active=Math.min(completedIndex,carts.length-1);}
  if(wasActive){selectedMember=null;resetPaymentInputs();setGeneral();}
  persist();renderCarts();
- if(wasActive)setMobileView(carts[active]&&carts[active].items.length?'cart':'catalog');
+ // Setelah transaksi pelanggan aktif berhasil disimpan, tetap di menu PRODUK.
+ // Tab transaksi yang selesai ditutup; tab pelanggan berikutnya otomatis aktif.
+ if(wasActive)setMobileView('catalog');
 }
 
 function rollbackSaleState(meta,error){
