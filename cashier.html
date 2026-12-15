@@ -446,7 +446,8 @@ function finishCartAfterSave(cartId){
  else if(wasActive){active=Math.min(completedIndex,carts.length-1);}
  if(wasActive){selectedMember=null;resetPaymentInputs();setGeneral();}
  persist();renderCarts();
- // Fokus tetap di menu PRODUK; hanya tab pelanggan yang selesai ditutup.
+ // Setelah transaksi diamankan lokal: pindah ke menu PRODUK dan aktifkan tab pelanggan berikutnya.
+ // Keranjang pelanggan berikutnya tetap tersimpan; sinkronisasi online berjalan terpisah di latar belakang.
  if(wasActive)setMobileView('catalog');
 }
 
