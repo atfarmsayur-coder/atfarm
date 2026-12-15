@@ -378,6 +378,17 @@ function updateCheckoutPreview(){
  document.getElementById('checkoutRemaining').textContent=money(remaining);
  document.getElementById('checkoutMessage').textContent=method!=='TUNAI'&&received>total?'Pembayaran non-tunai tidak boleh melebihi total.':remaining>0?'Pembayaran kurang. Transaksi akan tercatat BELUM LUNAS.':change>0?'Pembayaran cukup. Kembalian akan diberikan kepada pembeli.':'Nominal pembayaran sesuai.';
 }
+function finishCurrentCartAfterSave(){
+ const completedIndex=active;
+ carts.splice(completedIndex,1);
+ selectedMember=null;
+ const hasNextCustomer=completedIndex<carts.length;
+ if(hasNextCustomer){active=completedIndex;}
+ else{carts.push(blankCart());active=carts.length-1;}
+ resetPaymentInputs();persist();renderCarts();setGeneral();
+ setMobileView(hasNextCustomer?'cart':'catalog');
+}
+
 function commitSale(shouldPrint){
  let c=current();if(!c.items.length)return alert('Keranjang masih kosong.');
  const total=cartTotal(),received=Math.max(0,Number(document.getElementById('checkoutPaid').value||0));
@@ -389,7 +400,7 @@ function commitSale(shouldPrint){
   if(shouldPrint){alert('Perangkat sedang offline. Transaksi masuk antrean lokal dan nota dapat dicetak setelah transaksi berhasil disinkronkan.');}
   let q=JSON.parse(localStorage.getItem('atfarm_pending_sales')||'[]');q.push(payload);localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));
   closeCheckoutModal();alert('Offline: transaksi masuk antrean lokal. Belum menjadi transaksi resmi sampai tersinkron.');
-  resetPaymentInputs();carts.splice(active,1);if(!carts.length)carts=[blankCart()];active=0;persist();renderCarts();return;
+  finishCurrentCartAfterSave();return;
  }
  let printWindow=null;
  if(shouldPrint){printWindow=window.open('','_blank','width=380,height=700');if(!printWindow){alert('Jendela cetak diblokir browser. Izinkan pop-up untuk aplikasi ini, lalu coba SIMPAN + CETAK NOTA.');return}}
@@ -398,8 +409,8 @@ function commitSale(shouldPrint){
   closeCheckoutModal();
   if(shouldPrint)printReceipt(r,payload,printWindow);
   else if(printWindow)printWindow.close();
-  alert('Transaksi tersimpan\\nNota: '+r.receiptNumber+'\\nTotal: '+money(r.salesTotal)+'\\nDibayar: '+money(r.paidTotal)+'\\nSisa: '+money(r.remaining)+'\\nKembalian: '+money(r.changeGiven||0));
-  resetPaymentInputs();carts.splice(active,1);if(!carts.length)carts=[blankCart()];active=0;persist();renderCarts();setMobileView('catalog');loadReceivables();
+  finishCurrentCartAfterSave();
+  loadReceivables();
  }).catch(e=>{if(printWindow)printWindow.close();alert('Transaksi gagal disimpan: '+e.message)}).finally(()=>buttons.forEach(b=>b.disabled=false));
 }
 function printReceipt(r,p,w){if(!w)return;let lines=p.items.map(x=>{let prod=products.find(y=>y.productId===x.productId);let price=prod?Number(prod.sellingPrice):0;return `<tr><td>${esc(prod?prod.productName:x.productId)}<br>${x.quantity} x ${money(price)}</td><td style="text-align:right">${money(x.quantity*price)}</td></tr>`}).join('');w.document.write(`<html><head><title>Nota ${r.receiptNumber}</title></head><body style="font:12px monospace;width:300px;margin:12px auto"><center><b style="font-size:16px">AT FARM SAYUR</b><br>NOTA PENJUALAN</center><hr>Nota: ${esc(r.receiptNumber)}<br>Pelanggan: ${esc(p.customerLabel)}<br>Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%">${lines}</table><hr>Total: <b>${money(r.salesTotal)}</b><br>Dibayar: ${money(r.paidTotal)}<br>Sisa: ${money(r.remaining)}<br>Uang diterima: ${money(r.cashReceived||p.paidAmount)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus)}<hr><center>Terima kasih telah berbelanja</center><script>window.print()<\/script></body></html>`);w.document.close()}
