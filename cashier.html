@@ -359,13 +359,13 @@ function chooseMember(m){
 }
 function searchMembers(){
  const q=document.getElementById('memberQuery').value.trim();
- call('uiListMembers',token,q).then(rows=>{
+ call('uiListMembers',token,q,(document.getElementById('branchPicker')||{}).value||'').then(rows=>{
   memberSearchCache=rows;document.getElementById('memberResults').innerHTML=rows.map((m,i)=>`<div class="row" style="margin:5px 0"><span>${esc(m.memberName)} · ${esc(m.phone)}</span><button onclick="chooseMemberByIndex(${i})">PILIH</button></div>`).join('')||'Member tidak ditemukan.';
  }).catch(e=>document.getElementById('memberResults').textContent=e.message);
 }
 function registerMember(){
  const payload={memberName:document.getElementById('newMemberName').value,phone:document.getElementById('newMemberPhone').value,address:document.getElementById('newMemberAddress').value};
- call('uiSaveMember',token,payload).then(m=>{chooseMember(m);document.getElementById('memberMsg').textContent=m.existing?'Nomor sudah terdaftar. Member dipilih.':'Member berhasil disimpan.';document.getElementById('newMemberName').value='';document.getElementById('newMemberPhone').value='';document.getElementById('newMemberAddress').value='';}).catch(e=>document.getElementById('memberMsg').textContent='Gagal: '+e.message);
+ payload.branchId=(document.getElementById('branchPicker')||{}).value||''; call('uiSaveMember',token,payload).then(m=>{chooseMember(m);document.getElementById('memberMsg').textContent=m.existing?'Nomor sudah terdaftar. Member dipilih.':'Member berhasil disimpan.';document.getElementById('newMemberName').value='';document.getElementById('newMemberPhone').value='';document.getElementById('newMemberAddress').value='';}).catch(e=>document.getElementById('memberMsg').textContent='Gagal: '+e.message);
 }
 
 function applyMobileView(view){

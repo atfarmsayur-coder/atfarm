@@ -533,13 +533,13 @@ function showPurchaseTab(name){
 }
 async function loadSuppliers(){
  try{
-  suppliers=await call('uiAdminListSuppliers',token);
+  suppliers=await call('uiAdminListSuppliers',token,$('purchaseBranch').value.trim());
   $('purchaseSupplier').innerHTML=suppliers.map(s=>`<option value="${s.supplierId}">${esc(s.supplierName)}</option>`).join('')||'<option value="">Belum ada pemasok</option>';
   if($('supplierRows')) $('supplierRows').innerHTML=suppliers.map(s=>`<tr><td><b>${esc(s.supplierName)}</b></td><td>${esc(s.phone||'-')}</td><td>${esc(s.address||'-')}</td><td>${esc(s.notes||'-')}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">Belum ada data pemasok.</td></tr>';
  }catch(e){$('purchaseMsg').textContent='Gagal memuat pemasok: '+e.message}
 }
 async function saveSupplier(){
- try{const r=await call('uiAdminSaveSupplier',token,{supplierName:$('supplierName').value,phone:$('supplierPhone').value,address:$('supplierAddress').value,notes:$('supplierNotes').value});$('supplierName').value='';$('supplierPhone').value='';$('supplierAddress').value='';$('supplierNotes').value='';await loadSuppliers();$('purchaseMsg').textContent='Pemasok tersimpan: '+r.supplierName}
+ try{const r=await call('uiAdminSaveSupplier',token,{branchId:$('purchaseBranch').value.trim(),supplierName:$('supplierName').value,phone:$('supplierPhone').value,address:$('supplierAddress').value,notes:$('supplierNotes').value});$('supplierName').value='';$('supplierPhone').value='';$('supplierAddress').value='';$('supplierNotes').value='';await loadSuppliers();$('purchaseMsg').textContent='Pemasok tersimpan: '+r.supplierName}
  catch(e){$('purchaseMsg').textContent='Gagal menyimpan pemasok: '+e.message}
 }
 async function savePurchase(){
