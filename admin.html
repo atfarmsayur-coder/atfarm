@@ -59,7 +59,7 @@
 <p class="muted">Atur stok, harga beli/modal, dan harga jual secara terpisah untuk setiap toko. Mengubah harga tidak menghapus atau mengatur ulang stok. Harga jual yang disimpan di sini otomatis digunakan oleh Kasir cabang tersebut.</p>
 <div class="grid"><div><label>Pilih cabang</label><div class="stock-branch-controls"><select id="stockBranch" onchange="loadStock()"><option value="">Memuat cabang...</option></select><button type="button" class="secondary stock-reload-btn" id="reloadStockBtn" onclick="reloadStockData()">↻ MUAT DATA</button></div></div><div><label>Cari produk</label><input id="stockSearch" placeholder="Cari nama produk..." oninput="renderStockTable()"></div></div>
 <div class="msg">Harga diisi per satuan harga produk (misalnya per kg). Laba per satuan = harga jual dikurangi harga beli. Stok menggunakan satuan dasar produk.</div>
-<div class="tablewrap"><table><thead><tr><th>Produk</th><th>Stok tersedia</th><th>Harga beli/modal</th><th>Harga jual</th><th>Laba per satuan</th><th>Aksi</th></tr></thead><tbody id="stockRows"></tbody></table></div><div id="stockMsg" class="muted">Pilih cabang untuk memuat persediaan.</div></section>
+<div class="tablewrap"><table><thead><tr><th>Produk</th><th>Ketersediaan</th><th>Stok tersedia</th><th>Harga beli/modal</th><th>Harga jual</th><th>Laba per satuan</th><th>Aksi</th></tr></thead><tbody id="stockRows"></tbody></table></div><div id="stockMsg" class="muted">Pilih cabang untuk memuat persediaan.</div></section>
 
 <section class="card admin-section" id="pembelian">
 <div class="section-top"><div><div class="eyebrow">PENGELOLAAN AT FARM</div><h2>Pembelian & Pemasok</h2></div><button class="back-home" type="button" onclick="showAdminSection('home')">⌂ MENU UTAMA</button></div>
@@ -337,14 +337,25 @@ async function reloadStockData(){
 async function loadStock(){
  try{const branchId=$('stockBranch').value;if(!branchId){$('stockMsg').textContent='Cabang belum dipilih.';return;}
   stockRowsCache=await call('uiAdminListStock',token,branchId);renderStockTable();
-  $('stockMsg').textContent=stockRowsCache.length+' produk pada cabang ini. Perubahan harga berlaku untuk penjualan berikutnya.';
+  $('stockMsg').textContent=stockRowsCache.length+' produk pada cabang ini. Status READY/KOSONG berlaku khusus cabang terpilih. Kasir hanya melihat produk READY. Perubahan harga berlaku untuk penjualan berikutnya.';
  }catch(e){$('stockMsg').textContent='Gagal memuat stok dan harga: '+e.message;}
 }
 function renderStockTable(){
  const q=String(($('stockSearch')||{}).value||'').toLowerCase();
  const rows=stockRowsCache.filter(x=>String(x.productName||'').toLowerCase().includes(q));
- $('stockRows').innerHTML=rows.map(x=>{const idx=stockRowsCache.indexOf(x),margin=Number(x.sellingPrice||0)-Number(x.purchasePrice||0);return `<tr><td><b>${esc(x.productName)}</b><br><small>${esc(x.baseUnit||'')} · harga per ${esc(x.priceUnit||x.baseUnit||'')}</small></td><td><input id="stkQty_${idx}" type="number" min="0" step="0.001" value="${Number(x.quantityBase||0)}" style="min-width:100px"><small>${esc(x.baseUnit||'')}</small></td><td><input id="stkBuy_${idx}" type="number" min="0" step="1" value="${Number(x.purchasePrice||0)}" style="min-width:120px"></td><td><input id="stkSell_${idx}" type="number" min="0" step="1" value="${Number(x.sellingPrice||0)}" style="min-width:120px"></td><td><b>${rupiah(margin)}</b></td><td><button onclick="saveStockPrice(${idx})">SIMPAN</button></td></tr>`}).join('')||'<tr><td colspan="6">Produk tidak ditemukan.</td></tr>';
+ $('stockRows').innerHTML=rows.map(x=>{const idx=stockRowsCache.indexOf(x),margin=Number(x.sellingPrice||0)-Number(x.purchasePrice||0),ready=x.isReady!==false;return `<tr><td><b>${esc(x.productName)}</b><br><small>${esc(x.baseUnit||'')} · harga per ${esc(x.priceUnit||x.baseUnit||'')}</small></td><td><button class="${ready?'':'secondary'}" style="min-width:105px" onclick="toggleProductAvailability(${idx})">${ready?'● READY':'○ KOSONG'}</button></td><td><input id="stkQty_${idx}" type="number" min="0" step="0.001" value="${Number(x.quantityBase||0)}" style="min-width:100px"><small>${esc(x.baseUnit||'')}</small></td><td><input id="stkBuy_${idx}" type="number" min="0" step="1" value="${Number(x.purchasePrice||0)}" style="min-width:120px"></td><td><input id="stkSell_${idx}" type="number" min="0" step="1" value="${Number(x.sellingPrice||0)}" style="min-width:120px"></td><td><b>${rupiah(margin)}</b></td><td><button onclick="saveStockPrice(${idx})">SIMPAN</button></td></tr>`}).join('')||'<tr><td colspan="7">Produk tidak ditemukan.</td></tr>';
 }
+
+async function toggleProductAvailability(idx){
+ const x=stockRowsCache[idx];if(!x)return;
+ const next=x.isReady===false;
+ try{
+  const r=await call('uiAdminSetProductAvailability',token,{branchId:$('stockBranch').value,productId:x.productId,isReady:next});
+  x.isReady=r.isReady;renderStockTable();
+  $('stockMsg').textContent=x.productName+' sekarang '+(next?'READY dan tampil di kasir.':'KOSONG dan disembunyikan dari katalog kasir.');
+ }catch(e){$('stockMsg').textContent='Gagal mengubah ketersediaan '+x.productName+': '+e.message;}
+}
+
 async function saveStockPrice(idx){
  const x=stockRowsCache[idx];if(!x)return;
  const quantityBase=Number($('stkQty_'+idx).value),purchasePrice=Number($('stkBuy_'+idx).value),sellingPrice=Number($('stkSell_'+idx).value);
