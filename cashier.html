@@ -429,15 +429,17 @@ function updateCheckoutPreview(){
  document.getElementById('checkoutRemaining').textContent=money(remaining);
  document.getElementById('checkoutMessage').textContent=method!=='TUNAI'&&received>total?'Pembayaran non-tunai tidak boleh melebihi total.':remaining>0?'Pembayaran kurang. Transaksi akan tercatat BELUM LUNAS.':change>0?'Pembayaran cukup. Kembalian akan diberikan kepada pembeli.':'Nominal pembayaran sesuai.';
 }
-function finishCurrentCartAfterSave(){
- const completedIndex=active;
+function finishCartAfterSave(cartId){
+ const completedIndex=carts.findIndex(x=>String(x.id)===String(cartId));
+ if(completedIndex<0)return;
+ const wasActive=completedIndex===active;
  carts.splice(completedIndex,1);
- selectedMember=null;
- const hasNextCustomer=completedIndex<carts.length;
- if(hasNextCustomer){active=completedIndex;}
- else{carts.push(blankCart());active=carts.length-1;}
- resetPaymentInputs();persist();renderCarts();setGeneral();
- setMobileView(hasNextCustomer?'cart':'catalog');
+ if(!carts.length){carts=[blankCart()];active=0;}
+ else if(completedIndex<active){active=Math.max(0,active-1);}
+ else if(wasActive){active=Math.min(completedIndex,carts.length-1);}
+ if(wasActive){selectedMember=null;resetPaymentInputs();setGeneral();}
+ persist();renderCarts();
+ if(wasActive)setMobileView(carts[active]&&carts[active].items.length?'cart':'catalog');
 }
 
 function rollbackSaleState(meta,error){
@@ -472,7 +474,7 @@ function commitSale(shouldPrint){
  if(!navigator.onLine){
   if(shouldPrint){alert('Perangkat sedang offline. Transaksi masuk antrean lokal dan nota dapat dicetak setelah transaksi berhasil disinkronkan.');}
   let q=JSON.parse(localStorage.getItem('atfarm_pending_sales')||'[]');q.push(payload);localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));
-  closeCheckoutModal();finishCurrentCartAfterSave();
+  closeCheckoutModal();finishCartAfterSave(c.id);
   if(!shouldPrint)document.getElementById('syncInfo')&&(document.getElementById('syncInfo').textContent='Transaksi tersimpan di antrean perangkat; menunggu koneksi untuk disinkronkan.');
   if(shouldPrint)alert('Offline: transaksi masuk antrean lokal. Belum menjadi transaksi resmi sampai tersinkron.');
   return;
@@ -482,10 +484,11 @@ function commitSale(shouldPrint){
  salesInFlight.add(c.id);
  const buttons=document.querySelectorAll('.checkout-actions button');buttons.forEach(b=>b.disabled=true);
  // Untuk SIMPAN SAJA, serahkan pelanggan ke kasir berikutnya segera; penyimpanan berjalan di latar belakang.
- if(!shouldPrint){closeCheckoutModal();finishCurrentCartAfterSave();}
+ if(!shouldPrint){closeCheckoutModal();}
  call('uiCreateSale',token,payload).then(r=>{
-  if(shouldPrint){closeCheckoutModal();printReceipt(r,payload,printWindow);finishCurrentCartAfterSave();}
+  if(shouldPrint){closeCheckoutModal();printReceipt(r,payload,printWindow);}
   else if(printWindow)printWindow.close();
+  finishCartAfterSave(c.id);
   loadReceivables();
  }).catch(e=>{
   if(printWindow)printWindow.close();
