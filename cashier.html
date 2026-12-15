@@ -416,8 +416,10 @@ function openCheckoutModal(){
  checkoutTotalSnapshot=c.items.reduce((sum,item)=>sum+(Number(item.quantity)||0)*(Number(item.price)||0),0);
  document.getElementById('checkoutTotal').textContent=money(checkoutTotalSnapshot);
  document.getElementById('checkoutMethod').value=document.getElementById('method').value||'TUNAI';
- // Setiap penotalan baru dimulai dari kolom nominal kosong.
- document.getElementById('checkoutPaid').value='';
+ // Bawa nominal yang sudah diketik pada halaman Keranjang ke modal Penotalan.
+ // Jika kolom Keranjang masih kosong, modal juga tetap kosong.
+ const cartPaidValue=document.getElementById('paid').value.trim();
+ document.getElementById('checkoutPaid').value=cartPaidValue;
  document.getElementById('checkoutModal').classList.remove('hidden');
  updateCheckoutPreview();
  setTimeout(()=>document.getElementById('checkoutPaid').focus(),50);
