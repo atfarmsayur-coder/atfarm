@@ -275,6 +275,9 @@ function syncAdminNavForSection(id){
  const map={'cabang':'toko','karyawan':'toko','produk':'toko','daftar-produk':'toko','impor':'toko','stok':'persediaan','pembelian':'persediaan','dashboard-keuangan':'keuangan','pengeluaran':'keuangan','transaksi':'keuangan'};
  const tab=map[id]||'home';activeAdminNav=tab;
  document.querySelectorAll('.admin-nav-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===tab));
+ // Sinkronkan header SETELAH status navigasi diperbarui. Sebelumnya header
+ // masih membaca activeAdminNav='home' saat section dibuka lewat kartu/menu.
+ setAdminHeaderForView(false);
 }
 function isCentralRole(){return ['ADMIN_PUSAT','KETUA','MANAGER'].includes(String((activeAdminUser||{}).role||'').toUpperCase())}
 async function prepareBranchAdmin(){
