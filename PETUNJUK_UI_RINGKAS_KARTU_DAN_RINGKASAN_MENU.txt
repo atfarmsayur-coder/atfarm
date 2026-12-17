@@ -1,0 +1,11 @@
+PERBAIKAN UI KASIR AT FARM SAYUR
+
+Perubahan:
+1. Kartu produk katalog dibuat lebih ringkas pada tampilan HP: padding, jarak, ukuran teks, dan tinggi tombol diperkecil.
+2. Tepat di bawah tab pelanggan ditambahkan ringkasan menu untuk setiap pelanggan.
+3. Ringkasan menampilkan nama produk dan kuantitas, misalnya: Gubis x 1 kg · Kentang x 2 kg.
+4. Ringkasan berubah otomatis ketika barang ditambah, jumlah diubah, barang dihapus, keranjang dikosongkan, atau tab pelanggan dibuat/dihapus.
+5. Bagian keranjang utama tidak diubah.
+
+Pemasangan:
+Ganti file pada GitHub Pages dengan isi folder atfarm-main dari ZIP ini.
