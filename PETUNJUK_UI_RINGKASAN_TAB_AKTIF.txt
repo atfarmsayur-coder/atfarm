@@ -1,0 +1,14 @@
+AT FARM SAYUR — PERBAIKAN RINGKASAN TAB PELANGGAN AKTIF
+
+Perubahan:
+- Ringkasan menu di bawah tab pelanggan hanya menampilkan pelanggan yang sedang aktif/dipilih.
+- Saat kasir berpindah tab, ringkasan otomatis berubah mengikuti tab aktif.
+- Tab pelanggan lain tidak ditampilkan dalam ringkasan.
+- Daftar keranjang utama tetap seperti sebelumnya dan tidak diubah.
+- Perubahan UI kartu produk ringkas dari paket sebelumnya tetap dipertahankan.
+
+Pemasangan:
+1. Ekstrak ZIP.
+2. Unggah isi folder atfarm-main ke repository GitHub Pages, timpa file lama.
+3. Pastikan cashier.html ikut terganti.
+4. Muat ulang aplikasi di HP.
