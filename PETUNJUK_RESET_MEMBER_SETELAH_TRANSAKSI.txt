@@ -1,0 +1,13 @@
+AT FARM SAYUR — PERBAIKAN RESET MEMBER SETELAH TRANSAKSI
+
+Setelah transaksi pelanggan berhasil disimpan:
+- Pilihan member aktif dihapus dari state kasir.
+- Panel Pilih/Daftar Member ditutup.
+- Kolom pencarian nomor HP dikosongkan.
+- Hasil pencarian member dibersihkan.
+- Form pendaftaran member (nama, HP, alamat) dibersihkan.
+- Pesan hasil pendaftaran dibersihkan.
+- Label pembeli dikembalikan ke Pelanggan umum.
+- Keranjang pelanggan berikutnya tetap dipertahankan dan aplikasi kembali ke menu Produk.
+
+Reset hanya dilakukan pada keranjang yang baru selesai dibayar; keranjang pelanggan lain tidak diubah.
