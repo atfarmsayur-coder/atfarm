@@ -1,0 +1,13 @@
+AT FARM SAYUR — FIX RINGKASAN MENU TAB AKTIF (V2)
+
+Perbaikan:
+- Ringkasan dibuat/dipasang otomatis tepat setelah baris tab pelanggan, meskipun elemen ringkasan tidak ada di HTML.
+- Nama produk dibaca dari beberapa bentuk data item (productName/name/product_name).
+- Hanya item pada tab aktif yang ditampilkan.
+- Cache Service Worker dinaikkan ke v67 agar cashier.html versi baru menggantikan cache lama setelah deployment.
+
+Pemasangan:
+1. Ekstrak ZIP.
+2. Unggah SELURUH isi folder atfarm-main ke repository GitHub Pages dan timpa file lama, termasuk cashier.html dan sw.js.
+3. Tutup aplikasi/PWA sepenuhnya, buka kembali dengan koneksi internet, lalu tunggu pembaruan.
+4. Jika masih versi lama, hapus cache situs AT FARM SAYUR dari pengaturan browser lalu buka kembali.
