@@ -1,0 +1,11 @@
+AT FARM SAYUR — PERBAIKAN NOMOR HP DENGAN ANGKA 0 DI DEPAN
+
+Perbaikan frontend:
+- Kolom nomor HP menggunakan input telepon dan menyimpan input sebagai string.
+- Pencarian menormalkan nomor Indonesia: 08..., 8..., dan 628... dianggap sama.
+- Saat mencari, frontend mengirim kunci tanpa 0 di depan agar tetap cocok bila Google Sheets pernah menyimpan nomor sebagai angka dan menghilangkan nol awal.
+- Hasil dan status member menampilkan kembali format 08... .
+- Tidak ada konversi nomor HP menjadi Number di sisi frontend.
+
+Catatan penting:
+Jika kolom phone pada Google Sheets bertipe angka, format angka dapat menghilangkan 0 di depan. Atur seluruh kolom phone pada sheet MEMBERS menjadi Format > Number > Plain text, lalu perbaiki data lama dengan menambahkan 0 yang hilang sesuai nomor pelanggan. Source Cloudflare Worker tidak ada dalam ZIP frontend ini, jadi penyimpanan backend permanen sebagai teks belum dapat diubah/dipastikan dari paket ini.

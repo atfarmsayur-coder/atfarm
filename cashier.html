@@ -374,24 +374,44 @@ function showMemberTools(){
 function chooseMemberByIndex(i){if(memberSearchCache[i])chooseMember(memberSearchCache[i]);}
 function chooseMember(m){
  selectedMember=m;document.getElementById('customer').value=m.memberName;
- document.getElementById('buyerStatus').textContent='Member dipilih: '+m.memberName+' · '+m.phone;
+ document.getElementById('buyerStatus').textContent='Member dipilih: '+m.memberName+' · '+displayMemberPhone(m.phone);
  document.getElementById('memberTools').classList.add('hidden');
 }
-function normalizeMemberPhone(value){return String(value||'').replace(/[^0-9]/g,'');}
+function normalizeMemberPhone(value){
+ let d=String(value??'').replace(/[^0-9]/g,'');
+ // Samakan format Indonesia: 08..., 8..., dan 628... menjadi 08...
+ if(d.startsWith('62'))d='0'+d.slice(2);
+ else if(d.startsWith('8'))d='0'+d;
+ return d;
+}
+function memberPhoneSearchKey(value){
+ // Spreadsheet yang menyimpan nomor sebagai angka dapat menghilangkan 0 di depan.
+ // Kunci pencarian tanpa 0 cocok untuk data 08... maupun 8... .
+ return normalizeMemberPhone(value).replace(/^0/,'');
+}
+function displayMemberPhone(value){
+ const d=normalizeMemberPhone(value);
+ return d||String(value??'');
+}
 function searchMembers(){
- const raw=document.getElementById('memberQuery').value.trim();
+ const raw=document.getElementById('memberQuery').value;
  const q=normalizeMemberPhone(raw);
+ const key=memberPhoneSearchKey(raw);
  const out=document.getElementById('memberResults');
- if(q.length<8){out.textContent='Masukkan nomor HP yang benar (minimal 8 angka).';return;}
+ if(q.length<8){out.textContent='Masukkan nomor HP lengkap (minimal 8 angka), termasuk angka 0 di depan jika ada.';return;}
  out.textContent='Mencari member berdasarkan nomor HP...';
- call('uiListMembers',token,q,(document.getElementById('branchPicker')||{}).value||'').then(rows=>{
-  const found=(Array.isArray(rows)?rows:[]).filter(m=>normalizeMemberPhone(m.phone).includes(q));
+ // Kirim tanpa angka 0 terdepan agar tetap cocok jika Google Sheets menyimpan HP sebagai angka.
+ call('uiListMembers',token,key,(document.getElementById('branchPicker')||{}).value||'').then(rows=>{
+  const found=(Array.isArray(rows)?rows:[]).filter(m=>{
+   const stored=memberPhoneSearchKey(m.phone);
+   return stored===key || (stored.length>=key.length && stored.endsWith(key));
+  });
   memberSearchCache=found;
-  out.innerHTML=found.map((m,i)=>`<div class="row" style="margin:5px 0"><span><b>${esc(m.memberName)}</b><br>${esc(m.phone)}</span><button onclick="chooseMemberByIndex(${i})">PILIH</button></div>`).join('')||'Member dengan nomor HP tersebut tidak ditemukan.';
+  out.innerHTML=found.map((m,i)=>`<div class="row" style="margin:5px 0"><span><b>${esc(m.memberName)}</b><br>${esc(displayMemberPhone(m.phone))}</span><button onclick="chooseMemberByIndex(${i})">PILIH</button></div>`).join('')||'Member dengan nomor HP tersebut tidak ditemukan. Periksa nomor yang tersimpan di data member.';
  }).catch(e=>out.textContent='Gagal mencari member: '+e.message);
 }
 function registerMember(){
- const payload={memberName:document.getElementById('newMemberName').value,phone:document.getElementById('newMemberPhone').value,address:document.getElementById('newMemberAddress').value};
+ const payload={memberName:document.getElementById('newMemberName').value,phone:String(document.getElementById('newMemberPhone').value||'').trim(),address:document.getElementById('newMemberAddress').value};
  payload.branchId=(document.getElementById('branchPicker')||{}).value||''; call('uiSaveMember',token,payload).then(m=>{chooseMember(m);document.getElementById('memberMsg').textContent=m.existing?'Nomor sudah terdaftar. Member dipilih.':'Member berhasil disimpan.';document.getElementById('newMemberName').value='';document.getElementById('newMemberPhone').value='';document.getElementById('newMemberAddress').value='';}).catch(e=>document.getElementById('memberMsg').textContent='Gagal: '+e.message);
 }
 
