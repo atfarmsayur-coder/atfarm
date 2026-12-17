@@ -1,0 +1,13 @@
+AT FARM SAYUR — PENCARIAN MEMBER DENGAN NOMOR HP
+
+Perubahan:
+- Pencarian member di kasir sekarang hanya menggunakan nomor HP.
+- Kolom pencarian memakai keyboard telepon pada perangkat mobile.
+- Kasir harus memasukkan minimal 8 angka nomor HP.
+- Sistem menampilkan hasil yang nomor HP-nya cocok dengan angka yang dimasukkan.
+- Pencarian berdasarkan nama tidak digunakan.
+- Form pendaftaran member juga menggunakan input nomor HP.
+
+Catatan backend:
+Frontend memanggil endpoint uiListMembers yang sudah ada. Filter akhir di sisi kasir memastikan hasil cocok dengan nomor HP.
+Untuk pencarian lintas cabang/global dan konsistensi format nomor (misalnya 08..., 628..., +62...), backend/Cloudflare Worker tetap perlu mendukung pencarian global dan normalisasi nomor HP yang konsisten. Source Cloudflare Worker tidak terdapat pada ZIP sumber yang tersedia, sehingga bagian backend global tidak diubah atau diklaim sudah diuji.
