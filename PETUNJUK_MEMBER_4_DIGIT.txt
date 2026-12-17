@@ -1,0 +1,19 @@
+AT FARM SAYUR — PATCH KODE MEMBER 4 DIGIT (FRONTEND)
+
+Perubahan pada cashier.html:
+- Kolom pencarian kode member memakai 4 digit terakhir nomor HP.
+- Kasir dapat mengetik empat angka saja.
+- Hasil menampilkan kode MBR-XXXX dan nama serta nomor HP tersamarkan.
+- Jika beberapa member memiliki empat digit sama, kasir harus memilih orang yang benar.
+- Nama otomatis terisi setelah member dipilih.
+- Kode MBR-XXXX dicetak pada nota dan dikirim bersama payload transaksi sebagai customerMemberCode.
+
+BATASAN PENTING:
+ZIP atfarm-main.zip yang diberikan hanya memuat frontend (cashier.html, admin.html, api.js, config.js) dan tidak memuat source Cloudflare Worker/backend. Karena itu, paket ini belum dapat menjamin:
+1. Kode member disimpan permanen di database global.
+2. Pencarian member lintas cabang/pusat.
+3. Penanganan kode duplikat di backend secara atomik.
+4. Migrasi member lama ke satu database global.
+
+Kode MBR-XXXX di frontend dihitung dari empat digit terakhir nomor HP. Empat digit bukan identitas unik. Bila ada lebih dari satu hasil, kasir wajib memilih berdasarkan nama/nomor tersamarkan.
+Untuk menjadikan member benar-benar global dan kode tersimpan permanen, source Cloudflare Worker atfarm-sayur-api perlu diperbarui juga.
