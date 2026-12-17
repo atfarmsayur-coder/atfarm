@@ -1,0 +1,25 @@
+AT FARM SAYUR — FITUR PEMBAYARAN PIUTANG / CICILAN
+
+Perubahan:
+1. Daftar Piutang menampilkan total transaksi, jumlah yang sudah dibayar, dan sisa tagihan.
+2. Setiap piutang memiliki tombol BAYAR / CICIL.
+3. Kasir dapat memasukkan pembayaran sebagian atau seluruh sisa tagihan.
+4. Metode pembayaran: TUNAI, TRANSFER, atau QRIS.
+5. Sistem menolak nominal nol/negatif dan nominal yang melebihi sisa tagihan.
+6. Setelah pembayaran berhasil, daftar piutang dimuat ulang. Jika lunas, transaksi hilang dari daftar piutang dan tetap ada pada riwayat.
+
+PENTING:
+- Fitur menggunakan endpoint Apps Script uiAddPayment dan uiListReceivables yang sudah ada pada backend V66 yang diberikan.
+- Tidak perlu mengganti Code.gs jika backend yang sedang dipakai masih memiliki kedua fungsi tersebut.
+- Pembayaran piutang TIDAK membuat transaksi penjualan baru dan TIDAK mengurangi stok lagi. Ini mencegah penjualan serta pengurangan stok ganda.
+- Jika ingin mengubah barang/jumlah pada transaksi lama, lakukan prosedur pembatalan/koreksi transaksi tersendiri; jangan memasukkannya kembali sebagai penjualan baru hanya untuk mencatat cicilan.
+
+INSTALASI:
+1. Ganti cashier.html dan sw.js pada GitHub Pages dengan file dari ZIP ini.
+2. Pertahankan api.js, config.js, admin.html, dan file lain yang sudah digunakan.
+3. Tutup aplikasi/PWA sepenuhnya, buka kembali saat online, lalu login.
+4. Buka Akun atau area Piutang Cabang. Pilih BAYAR / CICIL pada tagihan yang belum lunas.
+
+Catatan pengujian:
+- Sintaks JavaScript inline dan integritas ZIP diperiksa.
+- Belum diuji terhadap Google Spreadsheet produksi pengguna.
