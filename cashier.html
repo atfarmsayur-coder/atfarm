@@ -148,7 +148,7 @@
  </div>
 </div>
 <script>
-const API=location.href.split('?')[0];let token='',user=null,products=[],carts=[],active=0,branchId='',selectedMember=null,memberSearchCache=[],checkoutCartId=null,checkoutTotalSnapshot=0;
+const API=location.href.split('?')[0],KEY='atfarm_cashier_state_v1';let token='',user=null,products=[],carts=[],active=0,branchId='',selectedMember=null,memberSearchCache=[],checkoutCartId=null,checkoutTotalSnapshot=0;
 const money=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const salesInFlight=new Set();
 function call(fn,...args){return window.atFarmCall(fn,...args)}
@@ -157,11 +157,8 @@ function redirectToOperational(){
   const target='https://atfarmsayur-coder.github.io/atfarm/';
   try{window.top.location.href=target}catch(e){window.location.href=target}
 }
-function cashierOwnerKey(){return String(user&&user.userId||'belum-login').replace(/[^A-Za-z0-9_-]/g,'_')}
-function cashierStateKey(){return 'atfarm_cashier_state_v2_'+cashierOwnerKey()}
-function pendingSalesKey(){return 'atfarm_pending_sales_v2_'+cashierOwnerKey()}
-function persist(){if(!user)return;localStorage.setItem(cashierStateKey(),JSON.stringify({ownerUserId:String(user.userId),carts,active,branchId}))}
-function restore(){try{let s=JSON.parse(localStorage.getItem(cashierStateKey())||'{}');if(String(s.ownerUserId||'')===String(user&&user.userId||'')){carts=s.carts||[];active=s.active||0;branchId=s.branchId||''}else{carts=[];active=0;branchId=''}}catch(e){carts=[];active=0;branchId=''}if(!carts.length)carts=[blankCart()];carts.forEach((c,i)=>{if(!c.label||c.label==='Pelanggan umum')c.label='Pelanggan '+String(i+1).padStart(2,'0')});if(active>=carts.length)active=0}
+function persist(){localStorage.setItem(KEY,JSON.stringify({carts,active,branchId}))}
+function restore(){try{let s=JSON.parse(localStorage.getItem(KEY)||'{}');carts=s.carts||[];active=s.active||0;branchId=s.branchId||''}catch(e){}if(!carts.length)carts=[blankCart()];carts.forEach((c,i)=>{if(!c.label||c.label==='Pelanggan umum')c.label='Pelanggan '+String(i+1).padStart(2,'0')});if(active>=carts.length)active=0}
 function blankCart(){let n=1,used=new Set(carts.map(c=>c.label));while(used.has('Pelanggan '+String(n).padStart(2,'0')))n++;return {id:crypto.randomUUID(),label:'Pelanggan '+String(n).padStart(2,'0'),items:[]}}
 function login(){document.getElementById('loginMsg').textContent='Memeriksa akun...';call('uiCashierLogin',document.getElementById('username').value,document.getElementById('password').value).then(r=>{token=r.token;user=r.user;sessionStorage.setItem('atfarm_token',token);boot()}).catch(e=>document.getElementById('loginMsg').textContent=e.message)}
 function boot(){
@@ -462,9 +459,13 @@ function openCheckoutModal(){
  // Jika kolom Keranjang masih kosong, modal juga tetap kosong.
  const cartPaidValue=document.getElementById('paid').value.trim();
  document.getElementById('checkoutPaid').value=cartPaidValue;
+ // Tutup keyboard virtual saat modal pertama kali dibuka. Keyboard hanya
+ // muncul setelah kasir menyentuh kolom nominal secara manual.
+ const activeEl=document.activeElement;
+ if(activeEl && typeof activeEl.blur==='function') activeEl.blur();
  document.getElementById('checkoutModal').classList.remove('hidden');
  updateCheckoutPreview();
- setTimeout(()=>document.getElementById('checkoutPaid').focus(),50);
+ // Sengaja tidak memanggil focus() pada checkoutPaid agar keyboard tidak muncul otomatis.
 }
 function closeCheckoutModal(){document.getElementById('checkoutModal').classList.add('hidden');checkoutCartId=null;checkoutTotalSnapshot=0}
 function updateCheckoutPreview(){
@@ -513,8 +514,8 @@ function rollbackSaleState(meta,error){
 
 }
 function makeRollbackMeta(cart,index){return {_rollback:{cart:JSON.parse(JSON.stringify(cart)),index:index,member:selectedMember?JSON.parse(JSON.stringify(selectedMember)):null,paid:Number(document.getElementById('checkoutPaid').value||0),method:document.getElementById('checkoutMethod').value||'TUNAI',customerInput:document.getElementById('customer').value||'Pelanggan umum'}};}
-function readPendingSales(){try{return JSON.parse(localStorage.getItem(pendingSalesKey())||'[]').filter(x=>String(x.ownerUserId||'')===String(user&&user.userId||''))}catch(e){return []}}
-function writePendingSales(rows){localStorage.setItem(pendingSalesKey(),JSON.stringify((rows||[]).map(x=>({...x,ownerUserId:String(user&&user.userId||'' )}))));renderPendingSalesNotice()}
+function readPendingSales(){try{return JSON.parse(localStorage.getItem('atfarm_pending_sales')||'[]')}catch(e){return []}}
+function writePendingSales(rows){localStorage.setItem('atfarm_pending_sales',JSON.stringify(rows||[]));renderPendingSalesNotice()}
 function renderPendingSalesNotice(){
  // Antrean transaksi tetap disimpan lokal, tetapi tidak ditampilkan sebagai banner.
  // Jika sinkronisasi gagal, transaksi otomatis dipulihkan ke keranjang sebelumnya.
@@ -525,7 +526,7 @@ function recoverFailedSale(payload,error){
  const syncId=String(payload&&payload.syncId||'');
  salesInFlight.delete(syncId);
  const q=readPendingSales();
- writePendingSales(q.filter(x=>String(x.syncId||'')!==syncId));
+ localStorage.setItem('atfarm_pending_sales',JSON.stringify(q.filter(x=>String(x.syncId||'')!==syncId)));
  rollbackSaleState(payload,error);
 }
 
@@ -533,7 +534,7 @@ function restorePendingSale(syncId){
  const q=readPendingSales(),idx=q.findIndex(x=>String(x.syncId||'')===String(syncId));if(idx<0)return;
  const item=q[idx];if(salesInFlight.has(String(syncId))){alert('Transaksi masih dalam proses pengiriman. Tunggu hasilnya terlebih dahulu.');return;}
  const snap=item._rollback;if(!snap||!snap.cart){alert('Data pemulihan transaksi tidak lengkap. Jangan hapus data antrean; hubungi pengelola.');return;}
- q.splice(idx,1);writePendingSales(q);
+ q.splice(idx,1);localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));
  const restored=JSON.parse(JSON.stringify(snap.cart));let existing=carts.findIndex(x=>String(x.id)===String(restored.id));
  if(existing>=0)carts[existing]=restored;else carts.splice(Math.max(0,Math.min(Number(snap.index)||0,carts.length)),0,restored);
  active=carts.findIndex(x=>String(x.id)===String(restored.id));selectedMember=snap.member||null;
@@ -569,13 +570,13 @@ function commitSale(shouldPrint){
  const customerLabel=selectedMember?selectedMember.memberName:(document.getElementById('customer').value.trim()||'Pelanggan umum');
  const cartSnapshot=JSON.parse(JSON.stringify(c)), originalIndex=targetIndex>=0?targetIndex:active;
  const rollback=makeRollbackMeta(cartSnapshot,originalIndex);
- const payload={branchId,ownerUserId:String(user&&user.userId||''),customerLabel:customerLabel,customerId:selectedMember?selectedMember.memberId:'',items:c.items.map(x=>({productId:x.productId,quantity:x.quantity})),paidAmount:Math.min(received,total),cashReceived:method==='TUNAI'?received:Math.min(received,total),paymentMethod:method,syncId:c.id,...rollback};
+ const payload={branchId,customerLabel:customerLabel,customerId:selectedMember?selectedMember.memberId:'',items:c.items.map(x=>({productId:x.productId,quantity:x.quantity})),paidAmount:Math.min(received,total),cashReceived:method==='TUNAI'?received:Math.min(received,total),paymentMethod:method,syncId:c.id,...rollback};
  let printWindow=null;
  if(shouldPrint&&navigator.onLine){printWindow=window.open('','_blank','width=380,height=700');if(!printWindow){alert('Jendela cetak diblokir browser. Izinkan pop-up untuk aplikasi ini, lalu coba SIMPAN + CETAK NOTA.');return}}
  // Simpan antrean lokal terlebih dahulu. Setelah aman di perangkat, langsung alihkan kasir ke pelanggan berikutnya.
  try{
   const q=readPendingSales();if(!q.some(x=>String(x.syncId||'')===String(payload.syncId)))q.push(payload);
-  writePendingSales(q);
+  localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));
  }catch(storageError){if(printWindow)printWindow.close();alert('Transaksi belum dapat diamankan di perangkat. Ruang penyimpanan mungkin penuh. Keranjang tidak dihapus.');return;}
  closeCheckoutModal();finishCartAfterSave(c.id);renderPendingSalesNotice();
  const info=document.getElementById('syncInfo');if(info)info.textContent='Transaksi diamankan di perangkat. Pengiriman ke server berjalan di latar belakang.';

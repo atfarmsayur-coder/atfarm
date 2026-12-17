@@ -1,0 +1,14 @@
+PERBAIKAN KEYBOARD PENOTALAN — AT FARM SAYUR
+
+Perubahan:
+- Saat modal Penotalan Pembayaran dibuka, aplikasi tidak lagi otomatis memfokuskan kolom Uang diterima / dibayar.
+- Keyboard HP tidak muncul otomatis.
+- Keyboard tetap muncul ketika kasir mengetuk kolom nominal.
+- Perhitungan pembayaran tetap berjalan seperti sebelumnya.
+
+Pemasangan:
+1. Ekstrak ZIP ini.
+2. Unggah seluruh isi folder atfarm-main ke repository GitHub Pages, timpa file lama.
+3. Buka ulang aplikasi. Jika masih memakai versi lama, lakukan refresh dan bersihkan cache situs/PWA.
+
+Catatan: perubahan ini hanya mengatur perilaku fokus keyboard pada modal penotalan. Tidak mengubah transaksi atau stok di Spreadsheet.
