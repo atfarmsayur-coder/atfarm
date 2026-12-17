@@ -87,6 +87,7 @@
 @media(max-width:480px){.account-identity{align-items:flex-start}.account-side{width:100%;padding-left:48px}.branch-pill{text-align:left}}
 
 /* V48: riwayat dalam tabel dengan gulir horizontal */
+.history-pay-btn{min-height:36px;padding:7px 10px;border:0;border-radius:8px;background:#14794f;color:#fff;font-weight:800;font-size:12px;white-space:nowrap}.history-pay-btn:active{transform:scale(.98)}
 .history-table-wrap{width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #dce9df;border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch}
 .history-table{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
 .history-table th,.history-table td{padding:11px 12px;text-align:left;border-bottom:1px solid #e8eee9}
@@ -669,6 +670,7 @@ async function submitReceivablePayment(){
   if(result&&result.__offlineQueued){alert('Pembayaran tersimpan di antrean perangkat dan akan dikirim saat online.');}
   else alert('Pembayaran berhasil dicatat. Sisa tagihan: '+money(result.remaining));
   loadReceivables();
+  loadPurchaseHistory();
  }catch(e){alert('Pembayaran gagal: '+(e.message||e));}
  finally{if(btn){btn.disabled=false;btn.textContent='SIMPAN PEMBAYARAN';}}
 }
@@ -680,9 +682,18 @@ function loadPurchaseHistory(){
  el.innerHTML='<p class="muted">Memuat riwayat...</p>';
  call('uiCashierPurchaseHistory',token,branchId).then(rows=>{
   rows=rows||[];
-  if(!rows.length){el.innerHTML='<p class="muted">Belum ada riwayat pembelian.</p>';return;}
-  const body=rows.map(x=>`<tr><td>${esc(x.createdAt||'-')}</td><td><b>${esc(x.receiptNumber||'-')}</b></td><td>${esc(x.customerLabel||'Pelanggan umum')}</td><td class="num">${money(x.salesTotal)}</td><td class="num">${money(x.paidTotal)}</td><td class="num">${money(x.remaining)}</td><td class="status">${esc(x.paymentStatus||'-')}</td></tr>`).join('');
-  el.innerHTML='<p class="history-hint">Geser tabel ke kiri atau kanan untuk melihat semua kolom.</p><div class="history-table-wrap"><table class="history-table"><thead><tr><th>Tanggal</th><th>No. Nota</th><th>Pelanggan</th><th class="num">Total</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Status</th></tr></thead><tbody>'+body+'</tbody></table></div>';
+  if(!rows.length){window.__atFarmReceivables=[];el.innerHTML='<p class="muted">Belum ada riwayat pembelian.</p>';return;}
+  // Riwayat menjadi sumber data tombol BAYAR/CICIL agar tombol tampil tepat pada transaksi yang masih memiliki sisa.
+  window.__atFarmReceivables=rows.filter(x=>Number(x.remaining||0)>0).map(x=>({
+   transactionId:String(x.transactionId),receiptNumber:String(x.receiptNumber||''),customerLabel:String(x.customerLabel||'Pelanggan umum'),
+   salesTotal:Number(x.salesTotal||0),paidTotal:Number(x.paidTotal||0),remaining:Number(x.remaining||0),createdAt:String(x.createdAt||'')
+  }));
+  const body=rows.map(x=>{
+   const outstanding=Number(x.remaining||0)>0 && String(x.paymentStatus||'').toUpperCase()!=='LUNAS';
+   const action=outstanding?`<button type="button" class="history-pay-btn" onclick="openReceivablePay('${esc(x.transactionId)}')">BAYAR / CICIL</button>`:'<span class="muted">—</span>';
+   return `<tr><td>${esc(x.createdAt||'-')}</td><td><b>${esc(x.receiptNumber||'-')}</b></td><td>${esc(x.customerLabel||'Pelanggan umum')}</td><td class="num">${money(x.salesTotal)}</td><td class="num">${money(x.paidTotal)}</td><td class="num">${money(x.remaining)}</td><td class="status">${esc(x.paymentStatus||'-')}</td><td>${action}</td></tr>`;
+  }).join('');
+  el.innerHTML='<p class="history-hint">Geser tabel ke kiri atau kanan untuk melihat semua kolom.</p><div class="history-table-wrap"><table class="history-table"><thead><tr><th>Tanggal</th><th>No. Nota</th><th>Pelanggan</th><th class="num">Total</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+body+'</tbody></table></div>';
  }).catch(e=>{el.innerHTML='<p class="muted">Gagal memuat riwayat: '+esc(e.message)+'</p>'});
 }
 function loadLocalProfilePhoto(){const saved=localStorage.getItem('atfarm_cashier_profile_photo_'+(user&&user.userId||'') );const img=document.getElementById('profilePhoto');if(img){img.src=saved||'';img.style.display=saved?'block':'none';const fallback=document.getElementById('profileAvatarFallback');if(fallback)fallback.style.display=saved?'none':'grid';}}

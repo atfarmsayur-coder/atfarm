@@ -1,0 +1,17 @@
+AT FARM SAYUR — FIX TOMBOL BAYAR / CICIL DI RIWAYAT
+
+Perbaikan:
+1. Riwayat Pembelian menampilkan kolom AKSI.
+2. Transaksi dengan sisa tagihan lebih dari Rp0 menampilkan tombol BAYAR / CICIL.
+3. Transaksi LUNAS tidak menampilkan tombol pembayaran.
+4. Tombol membuka formulir pembayaran cicilan untuk transaksi yang sama; tidak membuat penjualan baru dan tidak mengurangi stok lagi.
+5. Setelah pembayaran berhasil, riwayat dimuat ulang agar status dan sisa tagihan diperbarui.
+
+Pemasangan:
+- Unggah/timpa cashier.html dan sw.js di repositori GitHub Pages.
+- sw.js dinaikkan versi cache menjadi atfarm-v69-tombol-bayar-riwayat.
+- Tutup aplikasi/PWA sepenuhnya lalu buka kembali dengan internet aktif.
+
+Catatan:
+- Backend Apps Script yang digunakan harus tetap menyediakan uiAddPayment(token,payload), uiCashierPurchaseHistory(token,branchId), dan addPayment_ yang sudah ada.
+- Sintaks JavaScript dan integritas ZIP diperiksa. Belum diuji terhadap Spreadsheet produksi.
