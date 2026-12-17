@@ -1,0 +1,15 @@
+PERBAIKAN AT FARM SAYUR — PEMISAHAN DATA AKUN DI HP
+
+Isi paket:
+- cashier.html: keranjang dan antrean transaksi lokal sekarang dipisahkan berdasarkan userId akun yang sedang login.
+- Akun Pusat tidak lagi membaca keranjang/antrean lokal milik akun Cabang, dan sebaliknya.
+- Pemilihan branchId tetap divalidasi terhadap daftar cabang yang diizinkan backend.
+
+PENTING:
+1. Paket ini memperbaiki isolasi penyimpanan lokal frontend. Tidak mengubah Google Spreadsheet atau menghapus transaksi/stok.
+2. Data antrean lama pada key atfarm_pending_sales (versi lama) sengaja tidak otomatis dikirim, karena pemilik akun/cabangnya tidak tercatat secara aman. Data lama dibiarkan utuh agar tidak salah masuk ke cabang lain.
+3. Kode backend V66 yang Anda kirim memiliki routing database berdasarkan branchId; transaksi dan stok diproses dalam konteks cabang yang dipilih. Perlu deploy frontend ini untuk menguji apakah gejala tercampurnya tampilan lokal sudah berhenti.
+4. Setelah mengganti cashier.html di GitHub Pages, lakukan hard refresh/bersihkan cache situs lalu login satu per satu ke akun Pusat dan Cabang.
+5. Jangan hapus atau koreksi transaksi/stok di Spreadsheet sebelum memeriksa data asli pada masing-masing database.
+
+Validasi yang dilakukan: pemeriksaan sintaks JavaScript cashier.html dan api.js. Belum diuji terhadap akun Google/Spreadsheet produksi Anda.
