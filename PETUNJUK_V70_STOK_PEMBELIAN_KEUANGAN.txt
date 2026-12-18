@@ -1,0 +1,38 @@
+AT FARM SAYUR — V70 INTEGRASI STOK, PEMBELIAN PEMASOK, DAN KEUANGAN
+
+ISI PERBAIKAN
+1. Tabel Stok & Harga menampilkan jumlah stok aktual di bawah tombol READY.
+2. READY hanya aktif jika stok tersedia lebih dari nol. Jika stok nol, produk otomatis berstatus KOSONG dan tombol READY tidak dapat dipilih.
+3. Pembelian dari pemasok menambah stok cabang dan otomatis mengaktifkan READY jika jumlah stok positif.
+4. Penjualan kasir hanya dapat disimpan jika stok tercatat dan mencukupi. Setelah transaksi tersimpan, stok berkurang sesuai jumlah barang.
+5. Setiap pembelian dan penjualan dicatat dalam STOK_MUTASI.
+6. Pembayaran awal pembelian dan cicilan utang pemasok tetap masuk sebagai arus kas keluar pada laporan Keuangan. Pembayaran pemasok ditampilkan terpisah dari biaya operasional agar tidak dihitung dua kali sebagai beban laba-rugi.
+7. Form pembelian kini menyediakan pilihan metode pembayaran untuk pembayaran awal.
+
+PEMASANGAN
+A. GITHUB PAGES
+- Timpa admin.html, api.js, dan sw.js dengan file dari paket ini.
+- File lain yang tidak berubah boleh tetap dipakai.
+- Pastikan seluruh file tetap berada di folder utama repository sesuai struktur ZIP.
+
+B. GOOGLE APPS SCRIPT
+- Buka proyek Apps Script backend AT FARM SAYUR.
+- Cadangkan Code.gs lama terlebih dahulu.
+- Ganti isi Code.gs dengan Code.gs dari paket ini.
+- Simpan, lalu Deploy > Manage deployments > Edit > New version > Deploy.
+
+C. CLOUDFLARE WORKER
+- Tidak perlu diubah; Worker tetap meneruskan panggilan API ke Apps Script.
+
+CATATAN OPERASIONAL PENTING
+- Data transaksi, stok, pembelian, pemasok, dan pembayaran yang sudah ada tidak dihapus.
+- Setelah backend diperbarui, produk yang belum mempunyai baris stok tidak akan tampil di katalog kasir. Catat stok awal melalui Pembelian & Pemasok atau fitur penyesuaian stok yang sudah tersedia.
+- Jika stok nol, kasir tidak dapat menjual produk tersebut. Setelah pembelian baru menambah stok, produk otomatis READY.
+- Pembelian dengan uang dibayar Rp0 menambah stok tetapi tidak menambah arus kas keluar sampai pembayaran pemasok dicatat.
+- Pembelian yang dibayar sebagian mencatat hanya jumlah yang benar-benar dibayar sebagai arus kas keluar; sisanya menjadi utang pemasok.
+- Jangan menghapus database atau sheet yang sudah ada.
+
+PEMERIKSAAN
+- Sintaks JavaScript frontend dan Apps Script diperiksa dengan Node.js.
+- Integritas ZIP diperiksa.
+- Belum dilakukan uji transaksi langsung terhadap Spreadsheet produksi atau deploy akun Google pengguna.
