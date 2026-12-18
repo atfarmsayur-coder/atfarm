@@ -1,0 +1,19 @@
+AT FARM SAYUR — PERBAIKAN READY/KOSONG DAN KATALOG KASIR
+
+PERUBAHAN
+1. Tombol READY dan KOSONG dipindahkan ke satu kolom aksi, tepat di sebelah kiri tombol SIMPAN.
+2. READY/KOSONG tetap merupakan pengaturan ketersediaan per cabang.
+3. Katalog Kasir tetap menampilkan produk yang memiliki harga, termasuk produk berstatus KOSONG atau stok 0.
+4. Produk KOSONG tetap terlihat tetapi tombol cepat/CUSTOM dinonaktifkan sehingga tidak bisa dimasukkan ke keranjang.
+5. Produk READY hanya bisa dimasukkan ke keranjang jika stok aktual lebih dari 0.
+6. Backend transaksi juga memvalidasi status READY dan stok, sehingga keranjang lama tidak dapat melewati perubahan status atau stok.
+7. Stok 0 tetap ditampilkan sebagai STOK HABIS. Penambahan stok tidak otomatis mengubah status KOSONG menjadi READY.
+
+PEMASANGAN
+A. Frontend: unggah isi folder atfarm-main ke repository GitHub Pages, timpa file lama.
+B. Backend: salin Code.gs dari paket ini ke Apps Script, cadangkan Code.gs lama terlebih dahulu, lalu simpan.
+C. Deploy Apps Script sebagai New version. URL Web App tetap digunakan oleh Cloudflare Worker; Worker tidak perlu diubah.
+D. Muat ulang aplikasi Kasir/Admin. Jika katalog masih lama, tutup lalu buka ulang aplikasi atau lakukan refresh.
+
+CATATAN
+Paket menggabungkan frontend dari ZIP atfarm-main (3) terbaru yang diunggah pengguna dan Code.gs dari paket integrasi stok/pembelian V70. Uji sintaks JavaScript dan integritas ZIP dilakukan. Transaksi langsung pada Spreadsheet produksi belum diuji.
