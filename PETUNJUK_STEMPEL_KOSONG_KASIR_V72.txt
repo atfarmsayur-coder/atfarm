@@ -1,0 +1,16 @@
+AT FARM SAYUR — V72 STEMPEL KOSONG DI KARTU KASIR
+
+PERUBAHAN
+1. Produk dengan status KOSONG tetap terlihat pada katalog kasir.
+2. Kartu produk diberi stempel merah miring bertulisan KOSONG.
+3. Tombol jumlah dan CUSTOM tetap nonaktif untuk produk KOSONG.
+4. Jika status READY tetapi stok 0, kartu diberi stempel STOK HABIS dan tetap tidak dapat ditambahkan.
+5. Produk READY dengan stok tersedia tetap dapat dimasukkan ke keranjang.
+6. Cache service worker dinaikkan agar cashier.html terbaru dimuat.
+
+PEMASANGAN
+- Unggah/timpa cashier.html dan sw.js ke GitHub Pages.
+- Tutup aplikasi/PWA sepenuhnya lalu buka kembali dengan internet aktif.
+- Jika masih melihat tampilan lama, hapus data/cache situs AT FARM SAYUR dari pengaturan browser lalu login kembali.
+
+Catatan: Perubahan ini hanya mengubah tampilan kartu kasir. Tidak mengubah stok, status ketersediaan, atau transaksi backend.
