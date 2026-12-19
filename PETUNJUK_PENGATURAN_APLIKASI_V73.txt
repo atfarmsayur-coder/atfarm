@@ -1,0 +1,22 @@
+AT FARM SAYUR V73 - PENGATURAN APLIKASI
+
+FITUR BARU
+1. Pada menu Akun Pengelola terdapat tombol PENGATURAN APLIKASI.
+2. Pengaturan printer: ukuran thermal 58/80 mm, jumlah salinan, dan cetak otomatis.
+3. Identitas toko: nama, alamat, telepon, dan link Google Maps.
+4. Nota: judul, pesan footer, dan pilihan menampilkan nama pelanggan.
+5. Perilaku kasir: metode pembayaran awal dan konfirmasi sebelum mengosongkan keranjang.
+6. Pengaturan dapat dipilih per cabang.
+7. Pengaturan printer/nota, default pembayaran, dan konfirmasi keranjang dibaca oleh halaman Kasir pada browser/perangkat yang sama.
+
+PEMASANGAN
+1. Unggah seluruh file dalam folder atfarm-main ke GitHub Pages dan timpa file lama.
+2. Tidak perlu mengganti Code.gs atau Cloudflare Worker untuk fitur pengaturan lokal ini.
+3. Service worker dinaikkan versinya agar file baru dimuat.
+4. Tutup aplikasi/PWA sepenuhnya, buka kembali dengan internet aktif.
+
+CATATAN PENTING
+- Pengaturan versi ini disimpan di localStorage browser pada perangkat yang digunakan. Pengaturan tidak otomatis tersinkron ke HP/perangkat lain.
+- Jika data browser dihapus atau aplikasi dibuka dari origin/domain berbeda, pengaturan lokal perlu diatur ulang.
+- Pengaturan lokasi saat ini menyimpan alamat dan link Google Maps untuk identitas nota; belum mengubah koordinat/pin lokasi pada peta website.
+- Fitur ukuran kertas dan salinan diterapkan pada fungsi cetak nota. Browser/printer tetap dapat menampilkan dialog cetak sesuai dukungan perangkat.
