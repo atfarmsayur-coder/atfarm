@@ -1,0 +1,17 @@
+AT FARM SAYUR V74 - PENGATURAN SELURUH CABANG
+
+PERBAIKAN
+1. ADMIN_PUSAT dan KETUA sekarang dapat melihat seluruh cabang aktif pada pilihan Pengaturan Aplikasi.
+2. Pilihan awal tetap Toko Pusat, tetapi cabang lain dapat dipilih satu per satu.
+3. MANAGER dan ADMIN_CABANG tetap dibatasi sesuai daftar cabang yang ditugaskan.
+4. Pengaturan printer, identitas toko, lokasi, nota, dan perilaku kasir tetap disimpan terpisah per cabang.
+5. Cache service worker diperbarui ke V74.
+
+PEMASANGAN
+1. Ekstrak ZIP.
+2. Unggah seluruh isi folder atfarm-main ke GitHub Pages dan timpa file lama.
+3. Tutup aplikasi/PWA sepenuhnya lalu buka kembali dengan internet aktif.
+4. Masuk sebagai ADMIN_PUSAT, buka Akun > Pengaturan Aplikasi, lalu pilih cabang pada dropdown.
+
+CATATAN
+Pada V74 pengaturan masih tersimpan di browser/perangkat yang digunakan (localStorage), bukan di server. Jadi pilihan cabang sudah lengkap di perangkat Admin Pusat, tetapi perubahan belum otomatis tersinkron ke HP kasir di cabang lain. Sinkronisasi lintas perangkat memerlukan penyimpanan pengaturan di database Apps Script dan pembacaan oleh aplikasi Kasir.
