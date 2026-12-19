@@ -1,0 +1,12 @@
+AT FARM SAYUR V75 — PERBAIKAN PENYIMPANAN TRANSAKSI DAN PREVIEW NOTA
+
+Perubahan:
+1. Untuk transaksi online, keranjang tidak dikosongkan sebelum server mengonfirmasi transaksi tersimpan.
+2. Jika server menolak transaksi, kasir menerima pesan penyebab (mis. stok tidak cukup, produk KOSONG, sesi habis, atau API belum diperbarui).
+3. Jendela cetak tidak lagi dibiarkan kosong: menampilkan status penyimpanan, lalu pratinjau nota setelah transaksi sukses.
+4. Nota tidak langsung memanggil print otomatis; kasir melihat pratinjau dan menekan CETAK NOTA.
+5. Jika offline, transaksi diberi keterangan bahwa data masih lokal dan belum masuk riwayat server.
+
+Pemasangan: unggah semua isi folder atfarm-main ke GitHub Pages (timpa file lama). Code.gs tidak diubah pada V75. Cloudflare Worker tidak diubah.
+
+Penting: V75 membuat penyebab kegagalan terlihat. Jika pesan error menyebut API_METHOD_NOT_ALLOWED atau sesi, backend/Worker perlu diperiksa dan deploy ulang. Jika menyebut stok, sesuaikan stok/kuantitas. Uji dahulu satu transaksi kecil.
