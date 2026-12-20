@@ -1,0 +1,7 @@
+BATAS PROYEK AT FARM SAYUR
+
+PROYEK INI: APLIKASI AKUN ADMIN
+Aplikasi Kasir: proyek terpisah, tidak termasuk ZIP ini.
+Database dan backend: layanan bersama, tidak disalin atau dimigrasikan oleh ZIP ini.
+
+Tidak ada file cashier.html atau Code.gs di paket Admin.
