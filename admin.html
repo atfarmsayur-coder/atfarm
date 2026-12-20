@@ -94,7 +94,8 @@
    <a class="home-tile" href="#produk"><span class="tile-icon">🥬</span><span><div class="tile-title">Produk & Harga</div><div class="tile-sub">Tambah produk dan harga jual</div></span></a>
    <a class="home-tile" href="#daftar-produk"><span class="tile-icon">📋</span><span><div class="tile-title">Daftar Produk</div><div class="tile-sub">Lihat dan cari katalog</div></span></a>
    <a class="home-tile" href="#impor"><span class="tile-icon">📥</span><span><div class="tile-title">Impor Produk</div><div class="tile-sub">Tambah banyak produk sekaligus</div></span></a>
-</div>
+   <a class="home-tile" href="./cashier.html" target="_blank" rel="noopener"><span class="tile-icon">🛒</span><span><div class="tile-title">Buka Aplikasi Kasir</div><div class="tile-sub">Masuk ke halaman transaksi kasir</div></span></a>
+  </div>
  </div>
  <div class="admin-menu-group" data-menu-group="persediaan">
   <div class="admin-group-title"><span>📦</span><div><strong>Persediaan & Pembelian</strong><small>Ketersediaan produk, pemasok, dan barang masuk</small></div></div>
@@ -371,7 +372,7 @@ window.addEventListener('popstate',routeAdminHistory);
 window.addEventListener('hashchange',routeAdminHash);
 let token=sessionStorage.getItem('kasirToken')||'',products=[],activeAdminUser=null;const $=id=>document.getElementById(id);function call(fn,...args){return window.atFarmCall(fn,...args)}function rupiah(n){return 'Rp '+Number(n||0).toLocaleString('id-ID')}function redirectToOperational(){
   // Kembali ke halaman awal PWA GitHub Pages yang dipakai pengguna.
-  const target='./index.html';
+  const target='https://atfarmsayur-coder.github.io/atfarm/';
   try{window.top.location.href=target}catch(e){window.location.href=target}
 }
 function roleLabel(role){const labels={ADMIN_PUSAT:'ADMIN PUSAT',ADMIN_CABANG:'ADMIN CABANG',MANAGER:'MANAGER',KETUA:'KETUA'};return labels[String(role||'').toUpperCase()]||String(role||'PENGELOLA').replace(/_/g,' ')}
