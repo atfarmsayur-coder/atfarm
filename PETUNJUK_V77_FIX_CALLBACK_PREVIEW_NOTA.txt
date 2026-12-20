@@ -1,0 +1,14 @@
+AT FARM SAYUR — V77 FIX PREVIEW NOTA
+
+Perbaikan utama:
+- Memperbaiki callback tombol BATAL/CETAK pada halaman preview. Sebelumnya halaman preview mencari callback di window.opener, padahal callback dipasang pada jendela preview itu sendiri.
+- Tombol BATAL sekarang memanggil callback kasir untuk menutup preview dan melanjutkan pelanggan berikutnya.
+- Setelah dialog cetak ditutup, halaman preview juga mengirim penyelesaian ke kasir melalui event afterprint/visibilitychange.
+- Tidak mengubah proses penyimpanan transaksi server. Transaksi tetap menunggu konfirmasi server sebelum nota ditampilkan.
+
+Pemasangan:
+1. Ekstrak ZIP.
+2. Ganti file cashier.html di repositori GitHub Pages dengan atfarm-main/cashier.html.
+3. Commit/publish lalu tutup tab aplikasi kasir dan buka ulang. Jika masih memuat versi lama, bersihkan cache situs/PWA atau lakukan hard refresh.
+
+Pemeriksaan: sintaks JavaScript diperiksa dan ZIP diuji integritas. Belum diuji pada perangkat HP langsung.
