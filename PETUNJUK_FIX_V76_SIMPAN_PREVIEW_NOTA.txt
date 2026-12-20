@@ -1,0 +1,34 @@
+AT FARM SAYUR V76 — PERBAIKAN SIMPAN TRANSAKSI & PREVIEW NOTA
+
+DASAR PAKET
+- Dibuat dari arsip atfarm-main (4).zip yang paling baru diunggah.
+- Code.gs dipertahankan persis; isinya sama dengan Code.gs pada paket V75 yang diunggah.
+- Perubahan utama berada di cashier.html dan sw.js.
+
+PERBAIKAN
+1. Memperbaiki penutup tag script pada HTML preview nota. Tag penutup di dalam template HTML sebelumnya dapat memutus script utama halaman kasir sebelum waktunya. Ini dapat menyebabkan tombol simpan/cetak dan fungsi lanjutan tidak berjalan.
+2. Tombol SIMPAN + CETAK NOTA membuka jendela preview saat klik pengguna, lalu mengirim transaksi ke server.
+3. Preview nota dengan tombol BATAL dan CETAK NOTA baru ditampilkan setelah server mengembalikan transactionId dan receiptNumber.
+4. CETAK NOTA memanggil dialog cetak dari klik langsung pengguna di halaman preview. Setelah dialog ditutup, kasir melanjutkan ke pelanggan berikutnya.
+5. BATAL menutup preview tanpa mencetak. Transaksi tetap tersimpan dan kasir melanjutkan ke pelanggan berikutnya.
+6. SIMPAN SAJA hanya menghapus keranjang dan berpindah pelanggan setelah server mengonfirmasi transaksi.
+7. Jika server gagal atau tidak memberikan konfirmasi yang sah, keranjang dipulihkan dan transaksi tidak dianggap berhasil.
+8. Cache Service Worker diberi nama baru agar perangkat meminta file terbaru.
+
+PEMASANGAN
+1. Cadangkan seluruh folder proyek GitHub Pages yang sekarang.
+2. Ekstrak ZIP ini.
+3. Unggah seluruh isi folder atfarm-main ke repositori GitHub Pages, timpa file lama.
+4. Jangan mengganti Code.gs karena tidak ada perubahan backend pada paket ini.
+5. Buka aplikasi, muat ulang. Jika masih memakai versi lama, tutup tab/aplikasi lalu buka kembali atau bersihkan cache situs.
+
+PENGUJIAN WAJIB SEBELUM OPERASIONAL
+A. Uji SIMPAN SAJA dengan satu barang bernilai kecil. Pastikan transaksi muncul di Riwayat Pembelian, stok berkurang satu kali, dan keranjang pelanggan tersebut kosong.
+B. Uji SIMPAN + CETAK NOTA. Pastikan preview nota tampil setelah server sukses, lalu uji BATAL. Pastikan transaksi tetap ada di riwayat dan kasir pindah ke pelanggan berikutnya.
+C. Ulangi SIMPAN + CETAK NOTA dan tekan CETAK NOTA. Pastikan dialog cetak terbuka; setelah ditutup, kasir pindah ke pelanggan berikutnya.
+D. Uji koneksi terputus saat penyimpanan. Pastikan aplikasi tidak menghapus keranjang atau mengklaim transaksi berhasil.
+
+BATAS PEMERIKSAAN
+- Pemeriksaan sintaks JavaScript frontend, api.js, sw.js, dan skrip preview nota berhasil.
+- Integritas ZIP berhasil diperiksa.
+- Belum dilakukan transaksi nyata ke Google Spreadsheet produksi atau uji printer fisik. Lakukan uji kecil terlebih dahulu.

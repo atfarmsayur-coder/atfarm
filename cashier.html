@@ -603,21 +603,19 @@ function sendPendingSale(payload,printWindow){
  if(salesInFlight.has(syncId)){if(printWindow){try{printWindow.close()}catch(e){}}return;}
  salesInFlight.add(syncId);renderPendingSalesNotice();
  call('uiCreateSale',token,payload).then(r=>{
+  // Jangan menganggap sukses jika server tidak mengembalikan ID transaksi dan nomor nota.
+  if(!r||!r.transactionId||!r.receiptNumber)throw new Error('SERVER_TIDAK_MEMBERIKAN_KONFIRMASI_TRANSAKSI');
   // Server telah mengonfirmasi penyimpanan. Antrean lokal baru boleh dihapus sekarang.
   removePendingSale(syncId);
   const info=document.getElementById('syncInfo');
   if(info)info.textContent='Transaksi '+(payload.customerLabel||'pelanggan')+' berhasil disimpan di server.';
   loadReceivables();
-  // Setelah server mengonfirmasi penyimpanan, selesaikan keranjang SEKARANG.
-  // Android tidak konsisten mengirim event afterprint saat preview ditutup; karena itu
-  // penghapusan keranjang tidak boleh bergantung pada callback dialog cetak.
-  finishCartAfterSave(syncId);
   if(payload._shouldPrint){
-   // Preview tetap dibuka pada jendela yang telah disiapkan saat klik kasir.
-   // Keranjang pelanggan berikutnya sudah siap di halaman kasir.
-   printReceipt(r,payload,printWindow,()=>{});
+   // Preview muncul sesudah server mengonfirmasi. Pelanggan berikutnya dibuka setelah CETAK/BATAL.
+   printReceipt(r,payload,printWindow,()=>finishCartAfterSave(syncId));
   }else{
    if(printWindow){try{printWindow.close()}catch(e){}}
+   finishCartAfterSave(syncId);
   }
  }).catch(e=>{
   if(printWindow){try{printWindow.close()}catch(closeError){}}
@@ -685,38 +683,52 @@ function commitSale(shouldPrint){
  sendPendingSale(payload,printWindow);
 }
 
- function printReceipt(r,p,w,onDone){
+function printReceipt(r,p,w,onDone){
  let cfg={};try{cfg=JSON.parse(localStorage.getItem('atfarm_app_settings_v73_'+String(branchId||'GLOBAL'))||'{}')}catch(e){}
  const paper=cfg.paperWidth==='80'?'380px':cfg.paperWidth==='custom'?'340px':'260px';
  const store=cfg.showLogo===false?'':(cfg.storeName||'AT FARM SAYUR'),title=cfg.receiptTitle||'NOTA PENJUALAN',footer=cfg.receiptFooter||'Terima kasih telah berbelanja';
  const lines=p.items.map(x=>{const prod=products.find(y=>y.productId===x.productId),price=prod?Number(prod.sellingPrice):0;return `<tr><td>${esc(prod?prod.productName:x.productId)}<br>${x.quantity} x ${money(price)}</td><td style="text-align:right;white-space:nowrap">${money(x.quantity*price)}</td></tr>`}).join('');
  const customer=cfg.showCustomer===false?'':`Pelanggan: ${esc(p.customerLabel)}<br>`,address=cfg.storeAddress?`<br>${esc(cfg.storeAddress)}`:'',phone=cfg.storePhone?`<br>${esc(cfg.storePhone)}`:'';
- const receipt=`<main style="width:${paper};max-width:100%;margin:0 auto;background:#fff;padding:14px;box-sizing:border-box;font:12px monospace;color:#111;overflow-wrap:anywhere"><center><b style="font-size:16px">${esc(store)}</b>${address}${phone}<br><b>${esc(title)}</b></center><hr>Nota: ${esc(r.receiptNumber)}<br>${customer}Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%;border-collapse:collapse">${lines}</table><hr>Total: <b>${money(r.salesTotal)}</b><br>Dibayar: ${money(r.paidTotal)}<br>Sisa: ${money(r.remaining)}<br>Uang diterima: ${money(r.cashReceived||p.cashReceived||p.paidAmount)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus)}<hr><center>${esc(footer)}</center></main>`;
+ const receipt=`<main class="paper"><center><b class="store">${esc(store)}</b>${address}${phone}<br><b>${esc(title)}</b></center><hr>Nota: ${esc(r.receiptNumber||'-')}<br>${customer}Waktu: ${new Date().toLocaleString('id-ID')}<hr><table>${lines}</table><hr>Total: <b>${money(r.salesTotal)}</b><br>Dibayar: ${money(r.paidTotal)}<br>Sisa: ${money(r.remaining)}<br>Uang diterima: ${money(r.cashReceived||p.cashReceived||p.paidAmount)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus)}<hr><center>${esc(footer)}</center></main>`;
  if(!w||w.closed){
-  alert('Jendela preview cetak tertutup sebelum nota siap. Transaksi sudah tersimpan, tetapi nota belum dicetak. Silakan cetak ulang dari Riwayat Pembelian.');
+  alert('Transaksi sudah tersimpan di server, tetapi jendela preview tertutup. Nota dapat dicetak ulang dari Riwayat Pembelian.');
   if(typeof onDone==='function')onDone();
   return;
  }
- let completed=false;
+ let completed=false,closeWatch=null;
  const finish=()=>{
   if(completed)return;completed=true;
+  if(closeWatch)clearInterval(closeWatch);
   try{w.removeEventListener('afterprint',finish)}catch(e){}
   try{w.close()}catch(e){}
+  if(window.__atFarmPrintDone)delete window.__atFarmPrintDone[String(p.syncId||'')];
   if(typeof onDone==='function')onDone();
  };
+ window.__atFarmPrintDone=window.__atFarmPrintDone||{};
+ window.__atFarmPrintDone[String(p.syncId||'')]=finish;
+ if(!window.__atFarmPrintMessageBound){
+  window.__atFarmPrintMessageBound=true;
+  window.addEventListener('message',ev=>{
+   if(ev.origin!==location.origin||!ev.data||ev.data.type!=='ATFARM_RECEIPT_DONE')return;
+   const done=window.__atFarmPrintDone&&window.__atFarmPrintDone[String(ev.data.syncId||'')];
+   if(done)done();
+  });
+ }
  try{
+  const sync=JSON.stringify(String(p.syncId||''));
   w.document.open();
-  w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(r.receiptNumber||'Nota Penjualan')}</title><style>
-  html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Arial,sans-serif}
-  @media print{html,body{background:#fff!important}main{margin:0 auto!important;padding:0!important}}
-  </style></head><body>${receipt}</body></html>`);
-  w.document.close();
-  w.addEventListener('afterprint',finish,{once:true});
-  w.onafterprint=finish;
-  w.focus();
-  w.setTimeout(()=>{try{w.print()}catch(printError){alert('Preview cetak gagal dibuka. Nota tetap tersimpan di Riwayat Pembelian.');finish();}},400);
+  w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preview ${esc(r.receiptNumber||'Nota Penjualan')}</title><style>
+  *{box-sizing:border-box}html,body{margin:0;padding:0;background:#edf3ef;color:#15251c;font-family:Arial,sans-serif}.top{background:#123e70;color:white;padding:16px;text-align:center;font-weight:800;letter-spacing:.5px}.actions{position:sticky;top:0;z-index:2;display:flex;gap:10px;padding:12px;background:#edf3ef;max-width:560px;margin:auto}.actions button{flex:1;border:0;border-radius:10px;padding:14px 10px;font-size:15px;font-weight:800}.print{background:#14764e;color:white}.cancel{background:#fff;color:#244;border:1px solid #cbd8d0!important}.paper{width:${paper};max-width:calc(100% - 20px);margin:10px auto 28px;background:white;padding:14px;font:12px monospace;color:#111;box-shadow:0 2px 12px #0002;overflow-wrap:anywhere}.store{font-size:16px}table{width:100%;border-collapse:collapse}td{padding:5px 0;vertical-align:top}hr{border:0;border-top:1px dashed #555;margin:9px 0}.hint{text-align:center;color:#617267;font-size:12px;padding:0 12px 18px}@media print{html,body{background:white!important}.top,.actions,.hint{display:none!important}.paper{width:${paper};max-width:100%;margin:0 auto;padding:0;box-shadow:none}}
+  </style></head><body><header class="top">AT FARM SAYUR · PREVIEW NOTA</header><nav class="actions"><button class="cancel" type="button" id="cancelBtn">BATAL</button><button class="print" type="button" id="printBtn">CETAK NOTA (${Math.max(1,Math.min(3,Number(cfg.printCopies||1)))}x)</button></nav>${receipt}<div class="hint">Tekan CETAK NOTA untuk mencetak. Tekan BATAL untuk melewati cetak. Transaksi sudah tersimpan.</div><script>
+  const syncId=${sync};let notified=false;function notify(){if(notified)return;notified=true;try{if(window.opener&&!window.opener.closed)window.opener.postMessage({type:'ATFARM_RECEIPT_DONE',syncId:syncId},location.origin)}catch(e){}}
+  document.getElementById('cancelBtn').addEventListener('click',()=>{notify();window.close()});
+  document.getElementById('printBtn').addEventListener('click',()=>{try{window.addEventListener('afterprint',()=>{notify();setTimeout(()=>window.close(),150)},{once:true});window.print()}catch(e){alert('Dialog cetak tidak dapat dibuka. Nota tetap tersimpan. Tekan BATAL untuk kembali ke kasir.')}});
+  <\/script></body></html>`);
+  w.document.close();w.focus();
+  // Jika pengguna menutup tab preview secara manual, kasir tetap dapat melanjutkan.
+  closeWatch=setInterval(()=>{if(w.closed)finish()},500);
  }catch(e){
-  alert('Preview cetak gagal disiapkan: '+(e.message||e)+'. Transaksi tetap tersimpan di server.');
+  alert('Transaksi sudah tersimpan, tetapi preview nota gagal ditampilkan. Silakan cetak ulang dari Riwayat Pembelian.');
   finish();
  }
 }
