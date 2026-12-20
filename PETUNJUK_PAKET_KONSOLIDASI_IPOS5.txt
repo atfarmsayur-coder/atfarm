@@ -1,0 +1,13 @@
+AT FARM SAYUR - PAKET KONSOLIDASI PEMULIHAN
+
+Basis frontend: V92 (perbaikan keranjang setelah simpan).
+Admin: modul Pengaturan Aplikasi/Printer/Nota dipulihkan dari V75.
+
+PENTING:
+- Code.gs, api.js, config.js, cashier.html, operational.html, dan data backend dipertahankan dari basis V92.
+- admin.html diganti dengan versi yang memiliki Pengaturan Aplikasi, pengaturan printer/nota, identitas toko, lokasi, dan pemilihan cabang.
+- Pengaturan V73/V74 masih disimpan lokal di perangkat (localStorage), bukan sinkron otomatis ke semua perangkat cabang.
+- Alur cetak pada cashier.html basis V92 masih menggunakan jendela cetak terpisah (window.open/window.print). Paket ini belum mengubahnya menjadi preview modal inline ala iPOS 5 dan belum membuktikan cetak berulang pada perangkat Android.
+- Tidak ada database/Spreadsheet yang dihapus atau di-reset.
+
+Pemasangan: backup proyek GitHub Pages, ekstrak ZIP, ganti folder proyek sesuai struktur, deploy ulang. Jangan menghapus Spreadsheet atau mengganti deployment Apps Script tanpa backup.

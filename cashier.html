@@ -608,12 +608,16 @@ function sendPendingSale(payload,printWindow){
   const info=document.getElementById('syncInfo');
   if(info)info.textContent='Transaksi '+(payload.customerLabel||'pelanggan')+' berhasil disimpan di server.';
   loadReceivables();
+  // Setelah server mengonfirmasi penyimpanan, selesaikan keranjang SEKARANG.
+  // Android tidak konsisten mengirim event afterprint saat preview ditutup; karena itu
+  // penghapusan keranjang tidak boleh bergantung pada callback dialog cetak.
+  finishCartAfterSave(syncId);
   if(payload._shouldPrint){
-   // Jangan pindah pelanggan sebelum dialog cetak ditutup (Cetak maupun Batal).
-   printReceipt(r,payload,printWindow,()=>finishCartAfterSave(syncId));
+   // Preview tetap dibuka pada jendela yang telah disiapkan saat klik kasir.
+   // Keranjang pelanggan berikutnya sudah siap di halaman kasir.
+   printReceipt(r,payload,printWindow,()=>{});
   }else{
    if(printWindow){try{printWindow.close()}catch(e){}}
-   finishCartAfterSave(syncId);
   }
  }).catch(e=>{
   if(printWindow){try{printWindow.close()}catch(closeError){}}
