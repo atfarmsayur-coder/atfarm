@@ -1,0 +1,22 @@
+AT FARM SAYUR — FIX PREVIEW NOTA CEPAT
+
+Perubahan pada cashier.html:
+1. Setelah kasir menekan SIMPAN + CETAK NOTA, transaksi tetap dikirim ke server terlebih dahulu.
+2. Setelah server mengonfirmasi transaksi tersimpan, halaman preview nota langsung ditampilkan.
+3. Preview memakai halaman ringan yang sama seperti preview nota sebelumnya, dengan tombol CETAK NOTA (1x) dan BATAL.
+4. Tidak ada pemanggilan print otomatis. Kasir dapat memeriksa nota terlebih dahulu.
+5. BATAL menutup preview tanpa mencetak. Transaksi tetap tersimpan, lalu kasir otomatis pindah ke pelanggan berikutnya.
+6. CETAK membuka dialog cetak HP. Setelah dialog cetak ditutup (termasuk jika dibatalkan dari dialog HP), preview ditutup dan kasir pindah ke pelanggan berikutnya.
+7. Penyegaran data piutang dijalankan di latar belakang agar tidak menahan tampilan preview.
+8. Jika server gagal menyimpan, transaksi tidak dianggap berhasil dan keranjang dipulihkan seperti mekanisme sebelumnya.
+
+PEMASANGAN
+- Backup folder/proyek GitHub Pages yang sedang aktif.
+- Ganti file cashier.html dengan cashier.html dari ZIP ini.
+- File lain disertakan tanpa perubahan agar struktur proyek tetap utuh.
+- Deploy/publish ulang GitHub Pages.
+- Di HP, tutup tab kasir lalu buka ulang atau lakukan refresh penuh agar file baru termuat.
+
+CATATAN PENTING
+- Kecepatan menunggu konfirmasi simpan tetap bergantung pada koneksi internet, Google Apps Script, dan Spreadsheet. Perubahan ini menghilangkan pemuatan tambahan yang tidak perlu setelah server merespons, tetapi tidak dapat menjamin waktu respons server tertentu.
+- Uji terlebih dahulu dengan transaksi kecil. Pastikan transaksi muncul di Riwayat Pembelian sebelum dipakai melayani pelanggan.
