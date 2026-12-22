@@ -938,6 +938,8 @@ const UI_API_METHODS_ = {
   uiAdminCancelSale: uiAdminCancelSale,
   uiAdminAddExpense: uiAdminAddExpense,
   uiAdminListExpenses: uiAdminListExpenses,
+  uiAdminUpdateExpense: uiAdminUpdateExpense,
+  uiAdminDeleteExpense: uiAdminDeleteExpense,
   uiAdminListSuppliers: uiAdminListSuppliers,
   uiAdminSaveSupplier: uiAdminSaveSupplier,
   uiAdminCreatePurchase: uiAdminCreatePurchase,
@@ -1425,9 +1427,28 @@ function adminListExpenses_(user, body) {
   return rowsAsObjects_('PENGELUARAN').filter(x=>ids.includes(String(x.branchId))&&new Date(x.expenseDate).getTime()>=from&&new Date(x.expenseDate).getTime()<=to)
     .sort((a,b)=>new Date(b.expenseDate)-new Date(a.expenseDate)).map(x=>({expenseId:String(x.expenseId),branchId:String(x.branchId),expenseDate:String(x.expenseDate),category:String(x.category),description:String(x.description),amount:Number(x.amount||0)}));
 }
+function adminUpdateExpense_(user, body) {
+  if(!['ADMIN_PUSAT','KETUA','MANAGER','ADMIN_CABANG'].includes(String(user.role))) throw new Error('ROLE_FORBIDDEN');
+  const id=String(body.expenseId||''), branchId=resolveUserBranch_(user,body.branchId), amount=Number(body.amount||0), category=String(body.category||'').trim(), desc=String(body.description||'').trim();
+  if(!id||!(amount>0)||!category||!desc||!body.expenseDate) throw new Error('DATA_PENGELUARAN_TIDAK_VALID');
+  const sh=getSheet_('PENGELUARAN'), rows=rowsAsObjects_('PENGELUARAN'), ix=rows.findIndex(x=>String(x.expenseId)===id&&String(x.branchId)===String(branchId));
+  if(ix<0) throw new Error('PENGELUARAN_TIDAK_DITEMUKAN');
+  sh.getRange(ix+2,1,1,8).setValues([[id,branchId,String(body.expenseDate),category,desc,amount,rows[ix].createdBy||user.userId,rows[ix].createdAt||now_()]]);
+  return {expenseId:id,updated:true};
+}
+function adminDeleteExpense_(user, body) {
+  if(!['ADMIN_PUSAT','KETUA','MANAGER','ADMIN_CABANG'].includes(String(user.role))) throw new Error('ROLE_FORBIDDEN');
+  const id=String(body.expenseId||''), branchId=resolveUserBranch_(user,body.branchId);
+  if(!id) throw new Error('ID_PENGELUARAN_WAJIB');
+  const sh=getSheet_('PENGELUARAN'), rows=rowsAsObjects_('PENGELUARAN'), ix=rows.findIndex(x=>String(x.expenseId)===id&&String(x.branchId)===String(branchId));
+  if(ix<0) throw new Error('PENGELUARAN_TIDAK_DITEMUKAN');
+  sh.deleteRow(ix+2); return {expenseId:id,cancelled:true};
+}
 function uiAdminCancelSale(token,payload){const u=requireAdminPanelSession_(token),p=payload||{};return v62WithBranch_(p.branchId||resolveUserBranch_(u,''),()=>adminCancelSale_(u,p));}
 function uiAdminAddExpense(token,payload){const u=requireAdminPanelSession_(token),p=payload||{};return v62WithBranch_(p.branchId||resolveUserBranch_(u,''),()=>adminAddExpense_(u,p));}
 function uiAdminListExpenses(token,payload){const u=requireAdminPanelSession_(token),p=payload||{};return v62WithBranch_(p.branchId||resolveUserBranch_(u,''),()=>adminListExpenses_(u,p));}
+function uiAdminUpdateExpense(token,payload){const u=requireAdminPanelSession_(token),p=payload||{};return v62WithBranch_(p.branchId||resolveUserBranch_(u,''),()=>adminUpdateExpense_(u,p));}
+function uiAdminDeleteExpense(token,payload){const u=requireAdminPanelSession_(token),p=payload||{};return v62WithBranch_(p.branchId||resolveUserBranch_(u,''),()=>adminDeleteExpense_(u,p));}
 
 
 // ===== V6: PEMASOK, PEMBELIAN, STOK MASUK & KARTU MUTASI =====
