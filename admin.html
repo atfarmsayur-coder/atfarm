@@ -23,14 +23,6 @@
 .type-pill.purchase{background:#fff3dc;color:#8a5b0b}
 @media(max-width:640px){.data-summary{grid-template-columns:1fr}.tablewrap table{font-size:12px}.tablewrap td,.tablewrap th{padding:9px 8px}}
 
-.purchase-tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 0 14px;margin:4px 0 12px;scrollbar-width:thin}
-.purchase-tab{flex:0 0 auto;border:1px solid #d9e7df;background:#f4f8f5;color:#205b43;border-radius:13px;padding:12px 15px;font-weight:700;font-size:13px;min-height:44px}
-.purchase-tab.active{background:#176d4e;color:#fff;border-color:#176d4e;box-shadow:0 4px 12px #176d4e22}
-.purchase-panel{display:none;border:1px solid #e3ece7;border-radius:16px;padding:16px;margin:8px 0;background:#fff}
-.purchase-panel.active{display:block}
-.purchase-panel h3{margin-top:4px}
-.purchase-panel .tablewrap{margin-top:12px}
-@media(max-width:600px){.purchase-tabs{margin-left:-2px;margin-right:-2px}.purchase-tab{padding:11px 13px}.purchase-panel{padding:13px}}
 
 .stock-branch-controls{display:flex;gap:8px;align-items:stretch}.stock-branch-controls select{flex:1;min-width:0}.stock-reload-btn{white-space:nowrap;margin:0;min-height:44px}.stock-reload-btn:disabled{opacity:.65;cursor:wait}@media(max-width:480px){.stock-branch-controls{gap:6px}.stock-reload-btn{padding:10px 11px;font-size:11px}}
 
@@ -175,7 +167,7 @@
  <article class="kpi-card"><span>LABA KOTOR</span><strong id="kpiGross">—</strong><small id="kpiGrossNote">Berdasarkan snapshot harga modal</small></article>
  <article class="kpi-card"><span>PENGELUARAN</span><strong id="kpiExpense">—</strong><small>Biaya operasional tercatat</small></article>
  <article class="kpi-card"><span>ESTIMASI LABA SETELAH BIAYA</span><strong id="kpiNet">—</strong><small id="kpiNetNote">Laba kotor dikurangi pengeluaran</small></article>
- <article class="kpi-card"><span>PEMBAYARAN PEMBELIAN STOK</span><strong id="kpiPurchaseOutflow">—</strong><small>Arus kas keluar ke pemasok; bukan biaya operasional tambahan</small></article>
+ 
  <article class="kpi-card"><span>JUMLAH TRANSAKSI</span><strong id="kpiCount">—</strong><small id="kpiPaidUnpaid">Lunas / belum lunas</small></article>
  <article class="kpi-card"><span>RATA-RATA NOTA</span><strong id="kpiAverage">—</strong><small>Omzet dibagi jumlah transaksi</small></article>
 </div>
@@ -290,7 +282,7 @@ async function prepareBranchAdmin(){
   if(!branches.length) throw new Error('CABANG_AKUN_BELUM_DITETAPKAN');
   v18Branches=branches.map(b=>({branchId:String(b.branchId),branchCode:String(b.branchCode||''),branchName:String(b.branchName||b.branchId),address:''}));
   const first=v18Branches[0];
-  ['purchaseBranch','expenseBranch'].forEach(id=>{const el=$(id);if(el){el.value=first.branchId;el.readOnly=true;el.setAttribute('aria-readonly','true');}}); if($('stockBranch')){$('stockBranch').innerHTML=`<option value="${esc(first.branchId)}">${esc(first.branchName)} (${esc(first.branchCode)})</option>`;$('stockBranch').value=first.branchId;$('stockBranch').disabled=true;} if($('reportBranch')) $('reportBranch').value=first.branchId;
+  ['expenseBranch'].forEach(id=>{const el=$(id);if(el){el.value=first.branchId;el.readOnly=true;el.setAttribute('aria-readonly','true');}}); if($('stockBranch')){$('stockBranch').innerHTML=`<option value="${esc(first.branchId)}">${esc(first.branchName)} (${esc(first.branchCode)})</option>`;$('stockBranch').value=first.branchId;$('stockBranch').disabled=true;} if($('reportBranch')) $('reportBranch').value=first.branchId;
   products=await call('uiCashierCatalog',token,first.branchId);
   render();
   refreshStockProducts();
@@ -392,10 +384,6 @@ async function enterAdminPanel(){
   applyRoleAccess();
   if(isCentralRole()) {
     await loadProducts();
-    await loadSuppliers();
-    addPurchaseItem();
-    $('supplierPaymentDate').value=todayISO();
-    loadSupplierPayments();
     if(String((activeAdminUser||{}).role||'').toUpperCase()==='ADMIN_PUSAT'){
       await loadV18Branches();
       await loadV18Users();
@@ -404,10 +392,6 @@ async function enterAdminPanel(){
   }else if(String((activeAdminUser||{}).role||'').toUpperCase()==='ADMIN_CABANG'){
     // Admin cabang hanya memuat data yang diizinkan: katalog penjualan untuk pembelian, pemasok, pembelian, dan pengeluaran cabangnya.
     await prepareBranchAdmin();
-    await loadSuppliers();
-    addPurchaseItem();
-    $('supplierPaymentDate').value=todayISO();
-    loadSupplierPayments();
   }
   await initStockBranchOptions();
   showAdminSection('home');
@@ -549,17 +533,17 @@ function moneyShort(n){n=Number(n||0);if(Math.abs(n)>=1e9)return 'Rp '+(n/1e9).t
 function drawLineChart(canvasId,rows){const c=$(canvasId);if(!c)return;const ctx=c.getContext('2d'),w=c.clientWidth||600,h=250,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(!rows||!rows.length)return;const hasProfit=rows.some(x=>x.grossProfit!==null&&x.grossProfit!==undefined&&Number.isFinite(Number(x.grossProfit)));const vals=rows.flatMap(x=>[Number(x.sales||0),...(hasProfit&&x.grossProfit!==null&&x.grossProfit!==undefined?[Number(x.grossProfit)]:[])]);const pad={l:52,r:12,t:14,b:35},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b,min=Math.min(0,...vals),max=Math.max(1,...vals),range=Math.max(1,max-min);ctx.font='10px system-ui';ctx.strokeStyle='#e8eee9';ctx.fillStyle='#77877d';for(let i=0;i<=4;i++){const y=pad.t+ch*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(moneyShort(max-range*i/4),2,y+3)}const plot=(key,color)=>{const points=rows.map((x,i)=>({x:pad.l+(rows.length===1?cw/2:cw*i/(rows.length-1)),v:x[key]})).filter(p=>p.v!==null&&p.v!==undefined&&Number.isFinite(Number(p.v)));if(!points.length)return;ctx.beginPath();points.forEach((p,i)=>{const y=pad.t+ch-((Number(p.v)-min)/range)*ch;if(i===0)ctx.moveTo(p.x,y);else ctx.lineTo(p.x,y)});ctx.strokeStyle=color;ctx.lineWidth=2.8;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();points.forEach(p=>{const y=pad.t+ch-((Number(p.v)-min)/range)*ch;ctx.beginPath();ctx.arc(p.x,y,3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()})};plot('sales','#16835a');if(hasProfit)plot('grossProfit','#e0a33c');const step=Math.max(1,Math.ceil(rows.length/6));ctx.fillStyle='#77877d';rows.forEach((x,i)=>{if(i%step===0||i===rows.length-1){const xx=pad.l+(rows.length===1?cw/2:cw*i/(rows.length-1));ctx.fillText(String(x.date||'').slice(5),xx-16,h-10)}})}
 function drawBranchChart(rows){const c=$('branchChart');if(!c)return;const ctx=c.getContext('2d'),w=c.clientWidth||500,h=250,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!rows||!rows.length)return;const max=Math.max(1,...rows.map(x=>Number(x.salesTotal||0))),left=8,right=62,top=8,bottom=8,rowH=Math.min(42,(h-top-bottom)/rows.length);ctx.font='10px system-ui';rows.forEach((x,i)=>{const y=top+i*rowH+5,barW=Math.max(0,(w-left-right)*(Number(x.salesTotal||0)/max));ctx.fillStyle='#e8f1eb';ctx.fillRect(left,y,w-left-right,18);ctx.fillStyle='#16835a';ctx.fillRect(left,y,barW,18);ctx.fillStyle='#355845';ctx.fillText(String(x.branchCode||x.branchName).slice(0,18),left,y-1);ctx.fillStyle='#5d7065';ctx.fillText(moneyShort(x.salesTotal),left+barW+5,y+13)})}
 let reportBranchOptionsCache=null; async function ensureReportBranchOptions(){if(Array.isArray(reportBranchOptionsCache))return reportBranchOptionsCache;try{const resp=await call('uiCashierBranches',token);reportBranchOptionsCache=(resp&&Array.isArray(resp.branches)?resp.branches:[]).map(b=>({branchId:String(b.branchId),branchCode:String(b.branchCode||''),branchName:String(b.branchName||b.branchId)}));}catch(e){reportBranchOptionsCache=[];console.warn('Gagal memuat daftar cabang lengkap:',e);}return reportBranchOptionsCache;} function fillReportFilters(r){const branch=$('reportBranch'),cashier=$('reportCashier');const selectedBranch=branch.value,selectedCashier=cashier.value;const options=(Array.isArray(reportBranchOptionsCache)&&reportBranchOptionsCache.length)?reportBranchOptionsCache:(r.branchOptions||[]);branch.innerHTML='<option value="">Semua cabang yang diizinkan</option>'+options.map(x=>`<option value="${esc(x.branchId)}">${esc(x.branchCode)} · ${esc(x.branchName)}</option>`).join('');if(options.some(x=>x.branchId===selectedBranch))branch.value=selectedBranch;cashier.innerHTML='<option value="">Semua petugas</option>'+(r.cashierOptions||[]).map(x=>`<option value="${esc(x.userId)}">${esc(x.displayName)} (${esc(x.username)})</option>`).join('');if((r.cashierOptions||[]).some(x=>x.userId===selectedCashier))cashier.value=selectedCashier;}
-function renderChairReport(r){lastChairReport=r;fillReportFilters(r);$('kpiSales').textContent=rupiah(r.salesTotal);$('kpiCash').textContent=rupiah(r.cashReceived);$('kpiReceivable').textContent=rupiah(r.receivable);$('kpiGross').textContent=r.grossProfitAvailable?rupiah(r.grossProfit):'Belum tersedia';$('kpiGrossNote').textContent=r.grossProfitAvailable?'Omzet dikurangi modal tercatat':'Sebagian transaksi belum memiliki snapshot modal';$('kpiExpense').textContent=rupiah(r.expenseTotal);if($('kpiPurchaseOutflow'))$('kpiPurchaseOutflow').textContent=rupiah(r.purchasePaymentTotal||0);$('kpiNet').textContent=r.grossProfitAvailable?rupiah(r.grossProfit-r.expenseTotal):'Belum tersedia';$('kpiNetNote').textContent=r.grossProfitAvailable?'Laba kotor dikurangi biaya operasional':'Tidak dihitung agar tidak menyesatkan';$('kpiCount').textContent=Number(r.transactionCount||0).toLocaleString('id-ID');$('kpiPaidUnpaid').textContent=`${r.paidTransactions||0} lunas · ${r.unpaidTransactions||0} belum lunas`;$('kpiAverage').textContent=rupiah(Math.round(r.transactionCount?Number(r.salesTotal||0)/Number(r.transactionCount):0));const trend=r.salesChangePct===null?'Tidak ada data pembanding periode sebelumnya':`${r.salesChangePct>=0?'Naik':'Turun'} ${Math.abs(r.salesChangePct).toFixed(1)}% dibanding periode sebelumnya`;$('kpiSalesTrend').textContent=trend;$('reportScope').textContent=`Periode ${r.from||'awal data'} sampai ${r.to||'hari ini'} · ${r.branches.length} cabang dalam cakupan · ${r.transactionCount} transaksi${r.cashierFilterApplied?' · difilter per petugas':''}`;const homeScope=$('homeReportScope');if(homeScope)homeScope.textContent=`${r.from||'Awal data'} – ${r.to||'Hari ini'} · ${Number(r.transactionCount||0).toLocaleString('id-ID')} transaksi`;
+function renderChairReport(r){lastChairReport=r;fillReportFilters(r);$('kpiSales').textContent=rupiah(r.salesTotal);$('kpiCash').textContent=rupiah(r.cashReceived);$('kpiReceivable').textContent=rupiah(r.receivable);$('kpiGross').textContent=r.grossProfitAvailable?rupiah(r.grossProfit):'Belum tersedia';$('kpiGrossNote').textContent=r.grossProfitAvailable?'Omzet dikurangi modal tercatat':'Sebagian transaksi belum memiliki snapshot modal';$('kpiExpense').textContent=rupiah(r.expenseTotal);$('kpiNet').textContent=r.grossProfitAvailable?rupiah(r.grossProfit-r.expenseTotal):'Belum tersedia';$('kpiNetNote').textContent=r.grossProfitAvailable?'Laba kotor dikurangi biaya operasional':'Tidak dihitung agar tidak menyesatkan';$('kpiCount').textContent=Number(r.transactionCount||0).toLocaleString('id-ID');$('kpiPaidUnpaid').textContent=`${r.paidTransactions||0} lunas · ${r.unpaidTransactions||0} belum lunas`;$('kpiAverage').textContent=rupiah(Math.round(r.transactionCount?Number(r.salesTotal||0)/Number(r.transactionCount):0));const trend=r.salesChangePct===null?'Tidak ada data pembanding periode sebelumnya':`${r.salesChangePct>=0?'Naik':'Turun'} ${Math.abs(r.salesChangePct).toFixed(1)}% dibanding periode sebelumnya`;$('kpiSalesTrend').textContent=trend;$('reportScope').textContent=`Periode ${r.from||'awal data'} sampai ${r.to||'hari ini'} · ${r.branches.length} cabang dalam cakupan · ${r.transactionCount} transaksi${r.cashierFilterApplied?' · difilter per petugas':''}`;const homeScope=$('homeReportScope');if(homeScope)homeScope.textContent=`${r.from||'Awal data'} – ${r.to||'Hari ini'} · ${Number(r.transactionCount||0).toLocaleString('id-ID')} transaksi`;
 [['homeKpiSales',r.salesTotal],['homeKpiCash',r.cashReceived],['homeKpiProfit',r.grossProfitAvailable?r.grossProfit:null],['homeKpiReceivable',r.receivable]].forEach(([id,val])=>{const el=$(id);if(el)el.textContent=val===null?'Belum tersedia':rupiah(val)});
 const daily=r.dailyTrend||[];$('trendEmpty').classList.toggle('hidden',daily.length>0);drawLineChart('trendChart',daily);const homeEmpty=$('homeTrendEmpty');if(homeEmpty)homeEmpty.classList.toggle('hidden',daily.length>0);const homeLegend=document.querySelector('#homeFinanceDashboard .chart-legend');if(homeLegend)homeLegend.innerHTML='<i class="legend-sales"></i> Omzet'+(r.grossProfitAvailable?' <i class="legend-profit"></i> Laba kotor':' <span class="muted">· Data laba belum lengkap</span>');drawLineChart('homeTrendChart',daily);
-const bs=r.branchSummary||[];$('branchEmpty').classList.toggle('hidden',bs.length>0);drawBranchChart(bs);const cs=r.cashierSummary||[];$('cashierEmpty').classList.toggle('hidden',cs.length>0);$('cashierSummary').innerHTML=cs.map(x=>`<tr><td><b>${esc(x.cashier)}</b><br><span class="muted">${esc(x.username||'')}</span></td><td>${x.transactionCount}</td><td>${rupiah(x.salesTotal)}</td><td>${rupiah(Math.round(x.transactionCount?Number(x.salesTotal||0)/Number(x.transactionCount):0))}</td></tr>`).join('');const details=[['Omzet penjualan',rupiah(r.salesTotal)],['Uang diterima',rupiah(r.cashReceived)],['Piutang tersisa',rupiah(r.receivable)],['Harga modal tercatat',rupiah(r.costTotal)],['Laba kotor',r.grossProfitAvailable?rupiah(r.grossProfit):'Belum dapat dihitung lengkap'],['Pengeluaran operasional',rupiah(r.expenseTotal)],['Pembayaran pembelian stok/pemasok (arus kas keluar)',rupiah(r.purchasePaymentTotal||0)],['Total arus kas keluar',rupiah((r.expenseTotal||0)+(r.purchasePaymentTotal||0))],['Estimasi laba setelah biaya',r.grossProfitAvailable?rupiah(r.grossProfit-r.expenseTotal):'Belum dapat dihitung lengkap'],['Transaksi lunas',r.paidTransactions],['Transaksi belum lunas',r.unpaidTransactions],['Perbandingan omzet periode lalu',r.salesChangePct===null?'Tidak tersedia':`${r.salesChangePct>=0?'+':''}${r.salesChangePct.toFixed(1)}%`]];$('reportSummary').innerHTML=details.map(x=>`<div class="detail-line"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');$('reportCaveat').textContent=(r.grossProfitAvailable?'Laba dihitung dari snapshot harga modal transaksi. ':'Laba tidak ditampilkan karena data modal pada sebagian transaksi belum lengkap. ')+(r.cashierFilterApplied?'Filter petugas tidak mengalokasikan biaya operasional ke masing-masing kasir. ':'')+'Pembayaran pembelian stok/pemasok ditampilkan terpisah sebagai arus kas keluar dan tidak dikurangkan lagi dari laba, karena harga modal barang yang terjual sudah masuk perhitungan laba kotor. Grafik omzet dan laba menggunakan transaksi yang tidak dibatalkan.';}
+const bs=r.branchSummary||[];$('branchEmpty').classList.toggle('hidden',bs.length>0);drawBranchChart(bs);const cs=r.cashierSummary||[];$('cashierEmpty').classList.toggle('hidden',cs.length>0);$('cashierSummary').innerHTML=cs.map(x=>`<tr><td><b>${esc(x.cashier)}</b><br><span class="muted">${esc(x.username||'')}</span></td><td>${x.transactionCount}</td><td>${rupiah(x.salesTotal)}</td><td>${rupiah(Math.round(x.transactionCount?Number(x.salesTotal||0)/Number(x.transactionCount):0))}</td></tr>`).join('');const details=[['Omzet penjualan',rupiah(r.salesTotal)],['Uang diterima',rupiah(r.cashReceived)],['Piutang tersisa',rupiah(r.receivable)],['Harga modal tercatat',rupiah(r.costTotal)],['Laba kotor',r.grossProfitAvailable?rupiah(r.grossProfit):'Belum dapat dihitung lengkap'],['Pengeluaran operasional',rupiah(r.expenseTotal)],['Total uang keluar',rupiah(r.expenseTotal||0)],['Estimasi laba setelah biaya',r.grossProfitAvailable?rupiah(r.grossProfit-r.expenseTotal):'Belum dapat dihitung lengkap'],['Transaksi lunas',r.paidTransactions],['Transaksi belum lunas',r.unpaidTransactions],['Perbandingan omzet periode lalu',r.salesChangePct===null?'Tidak tersedia':`${r.salesChangePct>=0?'+':''}${r.salesChangePct.toFixed(1)}%`]];$('reportSummary').innerHTML=details.map(x=>`<div class="detail-line"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');$('reportCaveat').textContent=(r.grossProfitAvailable?'Laba dihitung dari snapshot harga modal transaksi. ':'Laba tidak ditampilkan karena data modal pada sebagian transaksi belum lengkap. ')+(r.cashierFilterApplied?'Filter petugas tidak mengalokasikan biaya operasional ke masing-masing kasir. ':'')+'Pembayaran pembelian stok/pemasok ditampilkan terpisah sebagai arus kas keluar dan tidak dikurangkan lagi dari laba, karena harga modal barang yang terjual sudah masuk perhitungan laba kotor. Grafik omzet dan laba menggunakan transaksi yang tidak dibatalkan.';}
 async function loadHomeTransactions(){const body=$('homeTransactionRows');if(!body)return;body.innerHTML='<tr><td colspan="8" class="muted">Memuat transaksi...</td></tr>';try{const rows=await call('uiAdminListTransactions',token,{from:$('homeTxFrom').value,to:$('homeTxTo').value,branchId:$('reportBranch')?$('reportBranch').value.trim():''});body.innerHTML=rows.length?rows.map(x=>`<tr><td>${fmtDate(x.createdAt)}</td><td><b>${esc(x.receiptNumber||'-')}</b></td><td>${esc(x.customerLabel||'Pelanggan umum')}</td><td>${esc(x.cashier||'-')}</td><td><b>${rupiah(x.salesTotal)}</b></td><td>${rupiah(x.paidTotal)}</td><td>${rupiah(x.remaining)}</td><td>${esc(x.paymentStatus||x.status||'-')}</td></tr>`).join(''):'<tr><td colspan="8" class="muted">Tidak ada transaksi pada rentang tanggal tersebut.</td></tr>';}catch(e){body.innerHTML=`<tr><td colspan="8" class="muted">Gagal memuat transaksi: ${esc(e.message||String(e))}</td></tr>`;console.error('loadHomeTransactions:',e)}}
 function resetHomeTransactionFilters(){if($('homeTxFrom'))$('homeTxFrom').value='';if($('homeTxTo'))$('homeTxTo').value='';loadHomeTransactions()}
 async function loadHomeFinanceReport(){const homeScope=$('homeReportScope');if(homeScope)homeScope.textContent='Memuat seluruh data keuangan...';try{await ensureReportBranchOptions();const r=await call('uiAdminReport',token,{from:$('homeFinanceFrom')?$('homeFinanceFrom').value:'',to:$('homeFinanceTo')?$('homeFinanceTo').value:'',branchId:'',cashierId:''});renderChairReport(r);if(homeScope)homeScope.textContent=`${r.from||'Awal seluruh data'} – ${r.to||'Sampai sekarang'} · ${Number(r.transactionCount||0).toLocaleString('id-ID')} transaksi`;}catch(e){const msg='Gagal memuat data keuangan: '+(e&&e.message?e.message:String(e));if(homeScope)homeScope.textContent=msg;console.error('loadHomeFinanceReport:',e)}}
 function resetHomeFinanceFilters(){if($('homeFinanceFrom'))$('homeFinanceFrom').value='';if($('homeFinanceTo'))$('homeFinanceTo').value='';loadHomeFinanceReport()}
 async function loadReport(){const homeScope=$('homeReportScope');loadHomeTransactions();try{if(homeScope)homeScope.textContent='Memuat data keuangan...';$('reportScope').textContent='Memuat laporan...';await ensureReportBranchOptions();const r=await call('uiAdminReport',token,{from:$('reportFrom').value,to:$('reportTo').value,branchId:$('reportBranch').value, cashierId:$('reportCashier').value});renderChairReport(r)}catch(e){const msg='Gagal memuat data keuangan: '+(e&&e.message?e.message:String(e));$('reportScope').textContent=msg;if(homeScope)homeScope.textContent=msg;console.error('loadReport:',e)}}
 function resetReportFilters(){ $('reportBranch').value='';$('reportCashier').value='';loadReport(); }
-function exportChairReport(){if(!lastChairReport)return alert('Tampilkan laporan terlebih dahulu.');const r=lastChairReport;const rows=[['Metrik','Nilai'],['Periode',`${r.from} - ${r.to}`],['Omzet',r.salesTotal],['Uang diterima',r.cashReceived],['Piutang',r.receivable],['Harga modal',r.costTotal],['Laba kotor',r.grossProfitAvailable?r.grossProfit:'Belum tersedia'],['Pengeluaran operasional',r.expenseTotal],['Pembayaran pembelian stok/pemasok',r.purchasePaymentTotal||0],['Total arus kas keluar',(r.expenseTotal||0)+(r.purchasePaymentTotal||0)],['Estimasi laba setelah biaya',r.grossProfitAvailable?r.grossProfit-r.expenseTotal:'Belum tersedia'],['Jumlah transaksi',r.transactionCount],...((r.cashierSummary||[]).map(x=>[`Kasir: ${x.cashier}`,x.salesTotal]))];const csv=rows.map(x=>x.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}));a.download='DASHBOARD_KEUANGAN_AT_FARM_'+(r.from||'')+'.csv';a.click();URL.revokeObjectURL(a.href)}
+function exportChairReport(){if(!lastChairReport)return alert('Tampilkan laporan terlebih dahulu.');const r=lastChairReport;const rows=[['Metrik','Nilai'],['Periode',`${r.from} - ${r.to}`],['Omzet',r.salesTotal],['Uang diterima',r.cashReceived],['Piutang',r.receivable],['Harga modal',r.costTotal],['Laba kotor',r.grossProfitAvailable?r.grossProfit:'Belum tersedia'],['Pengeluaran operasional',r.expenseTotal],['Total pengeluaran kulak/belanja',r.expenseTotal],['Estimasi laba setelah biaya',r.grossProfitAvailable?r.grossProfit-r.expenseTotal:'Belum tersedia'],['Jumlah transaksi',r.transactionCount],...((r.cashierSummary||[]).map(x=>[`Kasir: ${x.cashier}`,x.salesTotal]))];const csv=rows.map(x=>x.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}));a.download='DASHBOARD_KEUANGAN_AT_FARM_'+(r.from||'')+'.csv';a.click();URL.revokeObjectURL(a.href)}
 window.addEventListener('resize',()=>{if(lastChairReport){drawLineChart('trendChart',lastChairReport.dailyTrend||[]);drawLineChart('homeTrendChart',lastChairReport.dailyTrend||[]);drawBranchChart(lastChairReport.branchSummary||[])}});
 async function loadTransactions(){try{transactionRows=await call('uiAdminListTransactions',token,{from:$('reportFrom').value,to:$('reportTo').value,branchId:$('reportBranch').value.trim()});$('txRows').innerHTML=transactionRows.map(x=>`<tr><td>${fmtDate(x.createdAt)}</td><td>${esc(x.receiptNumber)}</td><td>${esc(x.customerLabel)}</td><td>${esc(x.cashier)}</td><td>${rupiah(x.salesTotal)}</td><td>${rupiah(x.paidTotal)}</td><td>${rupiah(x.remaining)}</td><td>${esc(x.paymentStatus)}</td><td>${String((activeAdminUser||{}).role||'').toUpperCase()!=='ADMIN_CABANG'&&x.paidTotal===0&&x.status!=='DIBATALKAN'?`<button onclick=\"cancelSale('${x.transactionId}')\">BATALKAN</button>`:esc(x.status)}</td></tr>`).join('')}catch(e){alert('Gagal memuat transaksi: '+e.message)}}
 function exportTransactions(){if(!transactionRows.length)return alert('Muat transaksi terlebih dahulu.');const cols=['createdAt','receiptNumber','customerLabel','cashier','salesTotal','paidTotal','remaining','paymentStatus'];const csv=[cols.join(','),...transactionRows.map(r=>cols.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\\n');const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='laporan_kasir_at_farm_'+todayISO()+'.csv';a.click();URL.revokeObjectURL(a.href)}
@@ -593,85 +577,7 @@ async function cancelSale(id){let reason=prompt('Alasan pembatalan (wajib, minim
 $('expenseDate').value=todayISO();
 function refreshStockProducts(){const el=$('stockProduct');if(!el)return;el.innerHTML=products.map(p=>`<option value="${p.productId}">${esc(p.productName)} (${esc(p.baseUnit)})</option>`).join('')}
 
-let suppliers=[],purchaseLineCount=0,purchaseCache=[];
-function addPurchaseItem(){
- const id=++purchaseLineCount, opts=products.map(p=>`<option value="${p.productId}">${esc(p.productName)} (${esc(p.baseUnit)})</option>`).join('');
- const d=document.createElement('div');d.className='card';d.id='purchaseLine'+id;
- d.innerHTML=`<div class="grid"><div><label>Produk</label><select class="p-product">${opts}</select></div><div><label>Jumlah</label><input class="p-qty" type="number" min="0.001" step="0.001" placeholder="Jumlah"></div><div><label>Harga modal per satuan dasar (Rp)</label><input class="p-cost" type="number" min="0" step="1" placeholder="Harga beli per kg/pcs"></div></div><button class="danger" onclick="this.parentElement.remove()">HAPUS BARIS</button>`;
- $('purchaseItems').appendChild(d);
-}
-function showPurchaseTab(name){
- const valid=['pemasok','input','riwayat','pembayaran','mutasi'];
- if(!valid.includes(name)) name='pemasok';
- document.querySelectorAll('.purchase-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
- document.querySelectorAll('.purchase-panel').forEach(p=>p.classList.toggle('active',p.id==='purchasePanel-'+name));
- try{sessionStorage.setItem('atFarmPurchaseTab',name)}catch(e){}
- if(name==='riwayat') loadPurchases();
- if(name==='pembayaran'){loadPurchases();loadSupplierPayments();}
- if(name==='mutasi') loadMovements();
- if(name==='pemasok') loadSuppliers();
-}
-async function loadSuppliers(){
- try{
-  suppliers=await call('uiAdminListSuppliers',token,$('purchaseBranch').value.trim());
-  $('purchaseSupplier').innerHTML=suppliers.map(s=>`<option value="${s.supplierId}">${esc(s.supplierName)}</option>`).join('')||'<option value="">Belum ada pemasok</option>';
-  if($('supplierRows')) $('supplierRows').innerHTML=suppliers.map(s=>`<tr><td><b>${esc(s.supplierName)}</b></td><td>${esc(s.phone||'-')}</td><td>${esc(s.address||'-')}</td><td>${esc(s.notes||'-')}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">Belum ada data pemasok.</td></tr>';
- }catch(e){$('purchaseMsg').textContent='Gagal memuat pemasok: '+e.message}
-}
-async function saveSupplier(){
- try{const r=await call('uiAdminSaveSupplier',token,{branchId:$('purchaseBranch').value.trim(),supplierName:$('supplierName').value,phone:$('supplierPhone').value,address:$('supplierAddress').value,notes:$('supplierNotes').value});$('supplierName').value='';$('supplierPhone').value='';$('supplierAddress').value='';$('supplierNotes').value='';await loadSuppliers();$('purchaseMsg').textContent='Pemasok tersimpan: '+r.supplierName}
- catch(e){$('purchaseMsg').textContent='Gagal menyimpan pemasok: '+e.message}
-}
-async function savePurchase(){
- try{
-  const items=[...$('purchaseItems').querySelectorAll('[id^="purchaseLine"]')].map(el=>({productId:el.querySelector('.p-product').value,quantity:Number(el.querySelector('.p-qty').value),unit:(products.find(p=>p.productId===el.querySelector('.p-product').value)||{}).baseUnit,unitCost:Number(el.querySelector('.p-cost').value)}));
-  const payload={branchId:$('purchaseBranch').value.trim(),supplierId:$('purchaseSupplier').value,purchaseDate:$('purchaseDate').value,invoiceNumber:$('purchaseInvoice').value,paidAmount:Number($('purchasePaid').value||0),note:$('purchaseNote').value,items};
-  const r=await call('uiAdminCreatePurchase',token,payload);
-  $('purchaseMsg').textContent=`Pembelian tersimpan. ID: ${r.purchaseId}\nTotal: ${rupiah(r.totalAmount)}\nDibayar: ${rupiah(r.paidAmount)}\nSisa utang pemasok: ${rupiah(r.remaining)}\nStok bertambah untuk ${r.itemCount} item.`;
-  $('purchaseItems').innerHTML='';purchaseLineCount=0;addPurchaseItem();$('purchasePaid').value='0';$('purchaseInvoice').value='';$('purchaseNote').value='';
-  if(isCentralRole()) await loadStock();await loadPurchases();await loadMovements();
- }catch(e){$('purchaseMsg').textContent='Pembelian gagal: '+e.message}
-}
-async function loadPurchases(){
- try{
-  const rows=await call('uiAdminListPurchases',token,{branchId:$('purchaseBranch').value.trim()});
-  purchaseCache=rows;
-  $('supplierDebtPurchase').innerHTML=rows.filter(x=>x.remaining>0).map(x=>`<option value="${x.purchaseId}">${esc(x.supplier)} · ${esc(x.invoiceNumber||x.purchaseId)} · Sisa ${rupiah(x.remaining)}</option>`).join('')||'<option value="">Tidak ada utang pemasok</option>';
-  $('purchaseRows').innerHTML=rows.map(x=>`<tr><td>${fmtSimpleDate(x.purchaseDate)}</td><td>${esc(x.branchId)}</td><td>${esc(x.supplier)}</td><td>${esc(x.invoiceNumber||'-')}</td><td>${esc(x.paymentStatus)}</td><td class="amount-cell">${rupiah(x.totalAmount)}</td><td class="amount-cell">${rupiah(x.paidAmount)}</td><td class="amount-cell">${rupiah(x.remaining)}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">Belum ada pembelian pada periode ini.</td></tr>';
- }catch(e){$('purchaseRows').innerHTML=`<tr><td colspan="8">Gagal: ${esc(e.message)}</td></tr>`;}
-}
-async function loadMovements(){
- try{
-  const rows=await call('uiAdminListStockMovements',token,{branchId:$('purchaseBranch').value.trim()});
-  $('movementRows').innerHTML=rows.map(x=>`<tr><td>${fmtSimpleDate(x.movementDate)}</td><td>${esc(x.movementType)}</td><td>${esc(x.productName)}</td><td>${Number(x.quantityIn||0).toLocaleString('id-ID')}</td><td>${Number(x.quantityOut||0).toLocaleString('id-ID')}</td><td><b>${Number(x.balanceAfter||0).toLocaleString('id-ID')}</b></td><td>${esc(x.note||'-')}</td></tr>`).join('')||'<tr><td colspan="7" class="muted">Belum ada mutasi stok.</td></tr>';
- }catch(e){$('movementRows').innerHTML=`<tr><td colspan="8">Gagal: ${esc(e.message)}</td></tr>`;}
-}
-$('purchaseDate').value=todayISO();
-
-bootAdminSession();
-
-async function saveSupplierPayment(){
- try{
-  const purchaseId=$('supplierDebtPurchase').value;
-  const r=await call('uiAdminPaySupplier',token,{purchaseId,amount:Number($('supplierPaymentAmount').value||0),paymentDate:$('supplierPaymentDate').value,method:$('supplierPaymentMethod').value,reference:$('supplierPaymentReference').value,note:$('supplierPaymentNote').value});
-  $('supplierPaymentMsg').textContent=`Pembayaran tersimpan. Total dibayar: ${rupiah(r.paidAmount)} · Sisa utang: ${rupiah(r.remaining)} · Status: ${r.paymentStatus}`;
-  $('supplierPaymentAmount').value='';$('supplierPaymentReference').value='';$('supplierPaymentNote').value='';
-  await loadPurchases();await loadSupplierPayments();
- }catch(e){$('supplierPaymentMsg').textContent='Pembayaran gagal: '+e.message}
-}
-async function loadSupplierPayments(){
- try{
-  const [rows,purchases]=await Promise.all([
-   call('uiAdminListSupplierPayments',token,{branchId:$('purchaseBranch').value.trim()}),
-   call('uiAdminListPurchases',token,{branchId:$('purchaseBranch').value.trim()})
-  ]);
-  const pmap=new Map((purchases||[]).map(p=>[String(p.purchaseId),p]));
-  const from=$('reportFrom').value,to=$('reportTo').value;
-  const filtered=(rows||[]).filter(x=>(!from||String(x.paymentDate).slice(0,10)>=from)&&(!to||String(x.paymentDate).slice(0,10)<=to));
-  $('supplierPaymentRows').innerHTML=filtered.map(x=>{const p=pmap.get(String(x.purchaseId))||{};return `<tr><td>${fmtSimpleDate(x.paymentDate)}</td><td>${esc(x.branchId||'-')}</td><td>${esc(x.supplier)}</td><td>${esc(p.invoiceNumber||x.purchaseId)}</td><td>${esc(x.method||'-')}</td><td>${esc(x.reference||'-')}</td><td>${esc(x.note||'-')}</td><td class="amount-cell">${rupiah(x.amount)}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">Belum ada pembayaran pemasok pada periode ini.</td></tr>';
- }catch(e){$('supplierPaymentRows').innerHTML=`<tr><td colspan="8">Gagal: ${esc(e.message)}</td></tr>`;}
-}
-$('supplierPaymentDate').value=todayISO();
+// Modul pemasok/pembelian dinonaktifkan. Semua belanja dicatat melalui Pengeluaran Uang Kulak / Belanja.
 
 // V18 Admin Pusat: cabang dan akun karyawan
 let v18Branches=[],v18Users=[];
