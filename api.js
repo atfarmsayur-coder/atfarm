@@ -36,7 +36,7 @@
   async function request(method,args,requestId){
     if(!API_URL||API_URL.includes('GANTI-DENGAN'))throw new Error('API belum dikonfigurasi.');
     const callArgs=args.slice();if(requestId)callArgs.push({__atfarmOfflineRequestId:requestId});
-    const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method,args:callArgs})});
+    const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'uiCall',method,args:callArgs})});
     let payload;try{payload=await response.json()}catch(e){throw new Error('RESPONS_SERVER_TIDAK_VALID');}
     if(!response.ok||!payload||payload.ok!==true)throw new Error((payload&&payload.error)||'Permintaan ke server gagal.');
     if(READS.has(method)){try{await put('cache',{key:cacheKey(method,args),value:payload.data,savedAt:Date.now()})}catch(e){}}

@@ -1,0 +1,18 @@
+AT FARM SAYUR — KASIR INDEPENDEN (PERBAIKAN TRANSAKSI & CETAK)
+
+Isi paket adalah frontend Kasir saja. Tidak ada admin.html atau file proyek Admin.
+
+Cara pasang ke GitHub Pages repository at-farm-sayur-kasir:
+1. Cadangkan isi repository yang sedang online.
+2. Unggah/ganti file paket ini ke root repository Kasir.
+3. Pastikan config.js menunjuk ke Worker produksi yang benar.
+4. Commit dan tunggu GitHub Pages selesai deploy.
+5. Hapus cache situs/PWA lama atau buka ulang setelah service worker versi baru aktif.
+
+Perbaikan:
+- Request API mengirim action=uiCall sesuai kontrak doPost Code.gs, sekaligus mempertahankan method dan args untuk Worker yang meneruskan payload.
+- Tombol SIMPAN + CETAK NOTA tidak lagi membatalkan transaksi hanya karena popup diblokir.
+- Jika popup tidak tersedia, struk dicetak melalui dialog cetak native pada halaman Kasir.
+- Perbaikan idempotensi transaksi berada pada Code.gs di paket backend bersama.
+
+PENTING: Untuk transaksi benar-benar masuk spreadsheet, pasang juga paket AT_FARM_SAYUR_SHARED_BACKEND_FIX dan deploy versi baru Apps Script. Pengujian produksi tetap harus dilakukan dengan satu transaksi uji bernilai kecil.
