@@ -1,0 +1,16 @@
+PERBAIKAN LABA KOTOR AT FARM ADMIN
+
+Perubahan:
+1. Perhitungan modal laporan membaca DETAIL_TRANSAKSI.
+2. Bila snapshot modal baris tidak ada, sistem mencoba mengambil harga beli historis cabang yang berlaku pada tanggal transaksi.
+3. Harga pusat menjadi fallback untuk cabang pusat sesuai aturan aplikasi.
+4. Baris yang modalnya tidak ditemukan tidak membuat seluruh laba yang bisa dihitung menjadi kosong.
+5. Dashboard menampilkan laba sementara dan jumlah baris barang yang modalnya belum ditemukan.
+6. Penjualan dengan kuantitas pecahan tetap dihitung menggunakan quantity x harga per satuan.
+
+PENTING:
+- Ganti file Code.gs di Google Apps Script dengan versi pada ZIP ini, lalu simpan dan deploy versi baru.
+- Upload file frontend (admin.html/index.html bila digunakan) ke repository GitHub Pages ADMIN atfarm.
+- Jangan pasang file ini ke repository KASIR.
+- Lakukan pengujian pada laporan tanggal yang memiliki transaksi. Bandingkan beberapa transaksi dengan rincian barang dan harga modal.
+- Baris yang tidak memiliki snapshot maupun riwayat harga modal tetap ditandai belum diketahui; sistem tidak mengarang harga modal.
