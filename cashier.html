@@ -305,13 +305,15 @@ function renderProducts(){
  let q=(document.getElementById('search').value||'').toLowerCase();
  document.getElementById('products').innerHTML=products.filter(p=>p.productName.toLowerCase().includes(q)).map(p=>{
   const id=JSON.stringify(String(p.productId));
-  const isKg=String(p.priceUnit).toLowerCase()==='kg';
-  const quick=isKg
+  const isKg=String(p.priceUnit).toLowerCase()==='kg',ready=p.isReady!==false;
+  const quick=!ready
+   ? `<span class="muted" style="font-weight:800;color:#a35c35">KOSONG · TIDAK TERSEDIA</span>`
+   : (isKg
    ? `<button onclick='event.stopPropagation();quickAddItem(${id},1)'>1 KG</button><button onclick='event.stopPropagation();quickAddItem(${id},0.5)'>½ KG</button>`
-   : `<button onclick='event.stopPropagation();quickAddItem(${id},1)'>1 ${esc(p.priceUnit)}</button><button onclick='event.stopPropagation();quickAddItem(${id},2)'>2 ${esc(p.priceUnit)}</button>`;
+   : `<button onclick='event.stopPropagation();quickAddItem(${id},1)'>1 ${esc(p.priceUnit)}</button><button onclick='event.stopPropagation();quickAddItem(${id},2)'>2 ${esc(p.priceUnit)}</button>`);
   return `<div class="prod" role="button" tabindex="0" onclick='openProductModal(${id})' onkeydown='if(event.key==="Enter"||event.key===" "){event.preventDefault();openProductModal(${id})}'>
    <b>${esc(p.productName)}</b><div class="muted">${esc(p.category)} · ${esc(p.priceUnit)}</div>
-   <div class="price">${money(p.sellingPrice)} / ${esc(p.priceUnit)}</div>
+   <div class="price">${money(p.sellingPrice)} / ${esc(p.priceUnit)}</div><div class="muted" style="font-weight:800;color:${ready?'#24734b':'#a35c35'}">${ready?'READY':'KOSONG'}</div>
    <div class="prod-actions">${quick}<button class="custom-btn" onclick='event.stopPropagation();openProductModal(${id})'>CUSTOM</button></div>
   </div>`;
  }).join('')||'<p class="muted">Belum ada produk aktif. Tambahkan melalui Admin.</p>';
@@ -319,7 +321,7 @@ function renderProducts(){
 
 let modalProductId='';
 function openProductModal(id){
- const p=products.find(x=>String(x.productId)===String(id));if(!p)return;
+ const p=products.find(x=>String(x.productId)===String(id));if(!p)return;if(p.isReady===false){alert('Produk sedang KOSONG. Hubungi kepala toko jika barang sudah tersedia.');return;}
  modalProductId=String(id);
  document.getElementById('qtyModalTitle').textContent=p.productName;
  document.getElementById('qtyModalPrice').textContent=money(p.sellingPrice)+' / '+p.priceUnit;
@@ -384,7 +386,7 @@ function current(){return carts[active]||carts[0]}
 function newCart(){selectedMember=null;carts.push(blankCart());active=carts.length-1;resetPaymentInputs();persist();renderCarts();setGeneral()}
 function switchCart(i){if(i===active)return;active=i;selectedMember=null;resetPaymentInputs();persist();renderCarts();setGeneral()}
 function goToPaymentForCart(i){const target=carts[i];if(!target||!Array.isArray(target.items)||target.items.length===0)return;if(i!==active){active=i;selectedMember=null;resetPaymentInputs();persist();renderCarts();setGeneral()}setMobileView('cart');const paid=document.getElementById('paid');const section=document.getElementById('cartSection');if(section)section.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>{if(paid){paid.value='';updatePaymentPreview();paid.focus({preventScroll:true})}},350)}
-function addItem(id,qty=1){let p=products.find(x=>String(x.productId)===String(id));if(!p)return;let c=current(),it=c.items.find(x=>String(x.productId)===String(id));if(it)it.quantity=Number(it.quantity)+Number(qty);else c.items.push({productId:id,productName:p.productName,unit:p.priceUnit,price:p.sellingPrice,quantity:Number(qty)});persist();renderCarts()}
+function addItem(id,qty=1){let p=products.find(x=>String(x.productId)===String(id));if(!p)return;if(p.isReady===false){alert('Produk sedang KOSONG dan belum dapat dijual.');return;}let c=current(),it=c.items.find(x=>String(x.productId)===String(id));if(it)it.quantity=Number(it.quantity)+Number(qty);else c.items.push({productId:id,productName:p.productName,unit:p.priceUnit,price:p.sellingPrice,quantity:Number(qty)});persist();renderCarts()}
 function renderCarts(){document.getElementById('buyerStatus').textContent='Mode pelanggan umum. Tidak perlu mengisi identitas.';document.getElementById('memberTools').classList.add('hidden');document.getElementById('cartTabs').innerHTML=carts.map((c,i)=>`<div class="cart-tab-wrap"><button class="tab ${i===active?'active':''}" onclick="switchCart(${i})">${esc(c.label)} (${c.items.length})</button><button class="tab-close" title="Hapus ${esc(c.label)}" aria-label="Hapus ${esc(c.label)}" onclick="deleteCart(${i})">×</button><button class="tab-pay" type="button" ${c.items.length ? "" : "disabled"} title="${c.items.length ? `Ke pembayaran ${esc(c.label)}` : `Belum ada barang di ${esc(c.label)}`}" aria-label="${c.items.length ? `Ke kolom uang diterima untuk ${esc(c.label)}` : `Tidak aktif karena keranjang ${esc(c.label)} kosong`}" onclick="goToPaymentForCart(${i})">✓</button></div>`).join('');let c=current();let summaries=document.getElementById('cartTabSummaries');if(!summaries){summaries=document.createElement('div');summaries.id='cartTabSummaries';summaries.className='cart-tab-summaries';summaries.setAttribute('aria-live','polite');document.getElementById('cartTabs').insertAdjacentElement('afterend',summaries);}const itemNames=(c.items||[]).map(it=>{const nm=it.productName||it.name||it.product_name||'Produk';const unit=it.unit||it.priceUnit||'';const qty=Number(it.quantity??it.qty)||0;return `${esc(nm)} × ${qty}${unit?' '+esc(unit):''}`;}).join(' · ');summaries.innerHTML=`<div class="cart-tab-summary ${c.items&&c.items.length?'':'empty'}"><b>${esc(c.label||'Pelanggan')}:</b><span>${itemNames||'Belum ada menu dipesan'}</span></div>`;document.getElementById('cartTitle').textContent=c.label;document.getElementById('customer').value=selectedMember?selectedMember.memberName:'Pelanggan umum';document.getElementById('cartLines').innerHTML=c.items.map((it,i)=>`<div class="cartline"><span><b>${esc(it.productName)}</b><small class="muted"><br>${money(it.price)} / ${esc(it.unit)}</small></span><input type="number" min=".001" step=".001" value="${it.quantity}" onchange="setQty(${i},this.value)"><button class="danger" onclick="removeItem(${i})">HAPUS</button></div>`).join('')||'<p class="muted">Keranjang kosong.</p>';document.getElementById('total').textContent=money(c.items.reduce((s,x)=>s+x.quantity*x.price,0));let count=carts.reduce((n,x)=>n+x.items.length,0);let badge=document.getElementById('navCartCount');if(badge)badge.textContent=count;updatePaymentPreview();renderPendingSalesNotice()}
 function deleteCart(i){
  const target=carts[i];if(!target)return;

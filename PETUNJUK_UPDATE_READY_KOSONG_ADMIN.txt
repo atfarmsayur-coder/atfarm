@@ -1,0 +1,31 @@
+AT FARM SAYUR — UPDATE ADMIN READY/KOSONG
+
+Tujuan repository:
+https://github.com/atfarmsayur-coder/atfarm
+Aplikasi:
+https://atfarmsayur-coder.github.io/atfarm/
+
+Perubahan:
+1. Menu Stok & Harga per Cabang tetap dipakai.
+2. Kolom jumlah stok (kg/pcs) di tampilan admin dihilangkan.
+3. Kepala toko cukup memilih READY bila barang tersedia atau KOSONG bila barang habis.
+4. Harga beli/modal dan harga jual per cabang tetap dapat diubah dan disimpan.
+5. READY/KOSONG menjadi satu-satunya aturan ketersediaan barang pada kasir.
+6. Jika KOSONG, produk tetap tampil tetapi tidak dapat dimasukkan ke keranjang.
+7. Program Pembelian & Pemasok disembunyikan dari menu Admin.
+8. Pengeluaran diganti judul dan kategorinya menjadi PENGELUARAN UANG KULAK/BELANJA.
+9. Penambahan nama produk tetap dilakukan secara manual melalui menu Produk & Harga.
+
+FILE YANG DIPERBARUI:
+- admin.html
+- cashier.html
+- Code.gs
+- sw.js
+
+PENTING:
+- ZIP ini ditujukan untuk repository ADMIN `atfarm`, bukan repository kasir lama yang terpisah.
+- Code.gs harus dipasang ke proyek Apps Script yang melayani API aplikasi ini, lalu deployment Web App diperbarui agar versi backend baru aktif.
+- Setelah file GitHub diunggah ke branch main, tunggu GitHub Pages selesai.
+- Uji pada satu cabang: pilih KOSONG, pastikan produk tidak dapat masuk keranjang; pilih READY, pastikan produk dapat masuk keranjang; ubah harga beli/jual dan pastikan tersimpan.
+- Kode ini tidak menghapus baris/riwayat stok lama di Spreadsheet. Nilai stok lama dibiarkan sebagai arsip, tetapi tidak lagi menjadi syarat penjualan.
+- Supplier/purchase sheets dan data lama tidak dihapus. Menu UI dinonaktifkan agar tidak merusak data lama.
