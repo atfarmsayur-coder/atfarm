@@ -198,7 +198,7 @@
  </div>
 </div>
 <script>
-const API=location.href.split('?')[0],KEY='atfarm_cashier_state_v1';let token='',user=null,products=[],carts=[],active=0,branchId='',selectedMember=null,memberSearchCache=[],checkoutCartId=null,checkoutTotalSnapshot=0;
+const API=location.href.split('?')[0],KEY='atfarm_cashier_state_v1';let token='',user=null,products=[],receiptSettings=null,carts=[],active=0,branchId='',selectedMember=null,memberSearchCache=[],checkoutCartId=null,checkoutTotalSnapshot=0;
 const money=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const salesInFlight=new Set();
 function call(fn,...args){return window.atFarmCall(fn,...args)}
@@ -263,6 +263,7 @@ async function loadCatalog(){
   const branchLabels=bs.map(b=>b.branchName+(b.branchCode?' ('+b.branchCode+')':''));
   document.getElementById('accountBranch').textContent='Cabang: '+branchLabels.join(', ');
   sync.textContent='Memuat katalog cabang '+(activeBranch?activeBranch.branchName:'')+'...';
+  await loadBranchReceiptSettings();
   const catalog=await call('uiCashierCatalog',token,branchId);
   products=Array.isArray(catalog)?catalog:[];
   sync.textContent='Katalog diperbarui '+new Date().toLocaleString('id-ID');
@@ -299,7 +300,7 @@ function changeCashierBranch(nextId){
  const picker=document.getElementById('branchPicker');
  const valid=[...picker.options].some(o=>o.value===String(nextId));
  if(!valid)return;
- branchId=String(nextId);persist();loadCatalog();
+ branchId=String(nextId);persist();receiptSettings=null;loadCatalog();
 }
 function renderProducts(){
  let q=(document.getElementById('search').value||'').toLowerCase();
@@ -684,13 +685,15 @@ function commitSale(shouldPrint){
  sendPendingSale(payload,printWindow);
 }
 
+ async function loadBranchReceiptSettings(){try{receiptSettings=await call('uiCashierGetBranchAppSettings',token,branchId);return receiptSettings}catch(e){console.warn('Pengaturan nota online belum dapat dimuat:',e);receiptSettings=null;return null}}
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&branchId&&navigator.onLine)loadBranchReceiptSettings()});
  function printReceipt(r,p,w,onDone){
- let cfg={};try{cfg=JSON.parse(localStorage.getItem('atfarm_app_settings_v73_'+String(branchId||'GLOBAL'))||'{}')}catch(e){}
+ let cfg=receiptSettings||{};
  const paper=cfg.paperWidth==='80'?'380px':cfg.paperWidth==='custom'?'340px':'260px';
- const store=cfg.showLogo===false?'':(cfg.storeName||'AT FARM SAYUR'),title=cfg.receiptTitle||'NOTA PENJUALAN',footer=cfg.receiptFooter||'Terima kasih telah berbelanja';
+ const store=cfg.showLogo===false?'':(cfg.storeName||'AT FARM SAYUR'),title=cfg.receiptTitle||'NOTA PENJUALAN',footer=cfg.receiptFooter||'Terima kasih telah berbelanja',logo=(cfg.showLogo!==false&&cfg.logoDataUrl)?`<img src="${cfg.logoDataUrl}" alt="Logo toko" style="display:block;max-width:150px;max-height:65px;object-fit:contain;margin:0 auto 6px">`:'';
  const lines=p.items.map(x=>{const prod=products.find(y=>y.productId===x.productId),price=prod?Number(prod.sellingPrice):0;return `<tr><td>${esc(prod?prod.productName:x.productId)}<br>${x.quantity} x ${money(price)}</td><td style="text-align:right;white-space:nowrap">${money(x.quantity*price)}</td></tr>`}).join('');
  const customer=cfg.showCustomer===false?'':`Pelanggan: ${esc(p.customerLabel)}<br>`,address=cfg.storeAddress?`<br>${esc(cfg.storeAddress)}`:'',phone=cfg.storePhone?`<br>${esc(cfg.storePhone)}`:'';
- const receipt=`<main class="paper" style="width:${paper};max-width:100%;margin:0 auto;background:#fff;padding:14px;box-sizing:border-box;font:12px monospace;color:#111;overflow-wrap:anywhere"><center><b style="font-size:16px">${esc(store)}</b>${address}${phone}<br><b>${esc(title)}</b></center><hr>Nota: ${esc(r.receiptNumber)}<br>${customer}Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%;border-collapse:collapse">${lines}</table><hr>Total: <b>${money(r.salesTotal)}</b><br>Dibayar: ${money(r.paidTotal)}<br>Sisa: ${money(r.remaining)}<br>Uang diterima: ${money(r.cashReceived||p.cashReceived||p.paidAmount)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus)}<hr><center>${esc(footer)}</center></main>`;
+ const receipt=`<main class="paper" style="width:${paper};max-width:100%;margin:0 auto;background:#fff;padding:14px;box-sizing:border-box;font:12px monospace;color:#111;overflow-wrap:anywhere"><center>${logo}<b style="font-size:16px">${esc(store)}</b>${address}${phone}<br><b>${esc(title)}</b></center><hr>Nota: ${esc(r.receiptNumber)}<br>${customer}Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%;border-collapse:collapse">${lines}</table><hr>Total: <b>${money(r.salesTotal)}</b><br>Dibayar: ${money(r.paidTotal)}<br>Sisa: ${money(r.remaining)}<br>Uang diterima: ${money(r.cashReceived||p.cashReceived||p.paidAmount)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus)}<hr><center>${esc(footer)}</center></main>`;
  // Fallback native: tidak membuka tab baru, sehingga tetap dapat dipakai ketika popup diblokir.
  if(!w||w.closed){
   let root=document.getElementById('atfarmNativePrintRoot');

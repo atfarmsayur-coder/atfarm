@@ -10,11 +10,11 @@
     'uiBranchSetPrice','uiBranchSaveStaff','uiAddPayment','uiCashierUpdateProfile'
   ]);
   const READS = new Set([
-    'uiAdminMe','uiListProducts','uiAdminListStock','uiAdminListTransactions','uiAdminListSoldItems','uiAdminReport',
+    'uiAdminMe','uiListProducts','uiAdminListStock','uiAdminListTransactions','uiAdminReport',
     'uiAdminListExpenses','uiAdminListSuppliers','uiAdminListPurchases','uiAdminListStockMovements',
     'uiAdminListSupplierPayments','uiListMembers','uiCashierCatalog','uiCashierBranches',
     'uiListReceivables','uiCashierPurchaseHistory','uiV18ListBranches','uiV18ListUsers',
-    'uiBranchCatalog','uiBranchListStaff'
+    'uiBranchCatalog','uiBranchListStaff','uiAdminGetBranchAppSettings','uiCashierGetBranchAppSettings'
   ]);
   let dbPromise;
   function db(){

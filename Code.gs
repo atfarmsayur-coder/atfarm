@@ -935,10 +935,49 @@ function uiSetPrice(token,productId,price){ return adminSetPrice_(requireAdminPa
  * Every method is explicitly whitelisted; each existing ui* method retains
  * its own session and role checks. Database schema and business logic unchanged.
  */
+
+// V90: pengaturan aplikasi dan identitas/logo nota disimpan ONLINE per database cabang.
+function v90DefaultAppSettings_(){return {paperWidth:'58',printCopies:1,autoPrint:false,showLogo:true,storeName:'AT FARM SAYUR',storeAddress:'',storePhone:'',storeMap:'',receiptTitle:'NOTA PENJUALAN',receiptFooter:'Terima kasih telah berbelanja',showCustomer:true,defaultPayment:'TUNAI',confirmClearCart:true,logoDataUrl:''};}
+function v90GetBranchAppSettings_(user, branchId){
+  const bid=resolveUserBranch_(user,branchId);
+  return v62WithBranch_(bid,function(){
+    const rows=rowsAsObjects_('PENGATURAN');
+    const row=rows.find(x=>String(x.settingKey)==='APP_SETTINGS_V90');
+    let saved={}; try{saved=row?JSON.parse(String(row.settingValue||'{}')):{}}catch(e){}
+    return Object.assign(v90DefaultAppSettings_(),saved,{branchId:bid});
+  });
+}
+function v90SaveBranchAppSettings_(user, branchId, settings){
+  const role=String(user.role||'').toUpperCase();
+  if(!['ADMIN_PUSAT','ADMIN_CABANG','KETUA'].includes(role)) throw new Error('ROLE_FORBIDDEN');
+  const bid=resolveUserBranch_(user,branchId), x=Object.assign(v90DefaultAppSettings_(),settings||{});
+  x.paperWidth=['58','80','custom'].includes(String(x.paperWidth))?String(x.paperWidth):'58';
+  x.printCopies=Math.max(1,Math.min(3,Number(x.printCopies)||1));
+  ['autoPrint','showLogo','showCustomer','confirmClearCart'].forEach(k=>x[k]=!!x[k]);
+  ['storeName','storeAddress','storePhone','storeMap','receiptTitle','receiptFooter'].forEach(k=>x[k]=String(x[k]||'').slice(0,k==='storeAddress'?300:k==='storeMap'?500:250));
+  x.defaultPayment=['TUNAI','TRANSFER','QRIS'].includes(String(x.defaultPayment))?String(x.defaultPayment):'TUNAI';
+  x.logoDataUrl=String(x.logoDataUrl||'');
+  if(x.logoDataUrl && (!/^data:image\/(png|jpeg|webp);base64,/i.test(x.logoDataUrl)||x.logoDataUrl.length>48000)) throw new Error('LOGO_INVALID_OR_TOO_LARGE_MAX_35KB');
+  const json=JSON.stringify(x); if(json.length>49000) throw new Error('PENGATURAN_TERLALU_BESAR');
+  return v62WithBranch_(bid,function(){
+    const sh=getSheet_('PENGATURAN'), values=sh.getDataRange().getValues(), headers=values[0].map(String), ki=headers.indexOf('settingKey'),vi=headers.indexOf('settingValue'),ui=headers.indexOf('updatedAt');
+    if(ki<0||vi<0) throw new Error('KOLOM_PENGATURAN_TIDAK_VALID');
+    let row=-1; for(let i=1;i<values.length;i++){if(String(values[i][ki])==='APP_SETTINGS_V90'){row=i+1;break;}}
+    const now=now_(); if(row<0){const newRow=Array(headers.length).fill('');newRow[ki]='APP_SETTINGS_V90';newRow[vi]=json;if(ui>=0)newRow[ui]=now;sh.appendRow(newRow);}else{sh.getRange(row,vi+1).setValue(json);if(ui>=0)sh.getRange(row,ui+1).setValue(now);}
+    return {ok:true,branchId:bid,settings:Object.assign({},x,{branchId:bid}),updatedAt:now};
+  });
+}
+function uiAdminGetBranchAppSettings(token,branchId){return v90GetBranchAppSettings_(requireAdminPanelSession_(token),branchId);}
+function uiAdminSaveBranchAppSettings(token,branchId,settings){return v90SaveBranchAppSettings_(requireAdminPanelSession_(token),branchId,settings);}
+function uiCashierGetBranchAppSettings(token,branchId){return v90GetBranchAppSettings_(requireSession_(token),branchId);}
+
 const UI_API_METHODS_ = {
   uiLogin: uiLogin,
   uiAdminMe: uiAdminMe,
   uiAdminUpdateProfile: uiAdminUpdateProfile,
+  uiAdminGetBranchAppSettings: uiAdminGetBranchAppSettings,
+  uiAdminSaveBranchAppSettings: uiAdminSaveBranchAppSettings,
+  uiCashierGetBranchAppSettings: uiCashierGetBranchAppSettings,
   uiListProducts: uiListProducts,
   uiSaveProduct: uiSaveProduct,
   uiImportProducts: uiImportProducts,
@@ -949,7 +988,6 @@ const UI_API_METHODS_ = {
   uiAdminSetStock: uiAdminSetStock,
   uiAdminUpdateBranchInventory: uiAdminUpdateBranchInventory,
   uiAdminListTransactions: uiAdminListTransactions,
-  uiAdminListSoldItems: uiAdminListSoldItems,
   uiAdminReport: uiAdminReport,
   uiAdminCancelSale: uiAdminCancelSale,
   uiAdminAddExpense: uiAdminAddExpense,
@@ -1265,38 +1303,13 @@ function adminReport_(user, body) {
   // Pembayaran pembelian/pemasok adalah arus kas keluar untuk persediaan, bukan biaya operasional tambahan.
   const supplierPayments=rowsAsObjects_('PEMBAYARAN_PEMASOK').filter(x=>ids.includes(String(x.branchId))&&new Date(String(x.paymentDate).slice(0,10)+'T00:00:00').getTime()>=from&&new Date(String(x.paymentDate).slice(0,10)+'T23:59:59').getTime()<=to);
   const purchasePaymentTotal=sum(supplierPayments,'amount');
-  // Hitung modal dari DETAIL_TRANSAKSI agar transaksi lama yang belum memiliki
-  // snapshot total tetap dapat dihitung. Harga historis dipilih sesuai tanggal transaksi.
-  const branchCostRows=rowsAsObjects_('HARGA_CABANG').filter(x=>ids.includes(String(x.branchId)));
-  const centralCostRows=rowsAsObjects_('HARGA_PUSAT');
-  const costByTx={}, missingCostLinesByTx={};
-  tx.forEach(t=>{costByTx[String(t.transactionId)]=0;missingCostLinesByTx[String(t.transactionId)]=0;});
-  detailRows.forEach(d=>{
-    const tid=String(d.transactionId||''), t=tx.find(x=>String(x.transactionId)===tid); if(!t)return;
-    const qty=Number(d.quantity||0), snap=Number(d.purchasePriceSnapshot||0);
-    let lineCost=null;
-    if(d.lineCostTotal!==''&&d.lineCostTotal!==null&&d.lineCostTotal!==undefined&&Number(d.lineCostTotal)>0) lineCost=Number(d.lineCostTotal);
-    else if(snap>0) lineCost=Math.round(qty*snap);
-    else {
-      const when=new Date(t.createdAt).getTime(), pid=String(d.productId||'');
-      const eligible=branchCostRows.filter(x=>String(x.branchId)===String(t.branchId)&&String(x.productId)===pid&&truthy_(x.isActive)&&new Date(x.effectiveFrom).getTime()<=when);
-      const centralEligible=v42IsCentralBranch_(String(t.branchId))?centralCostRows.filter(x=>String(x.productId)===pid&&truthy_(x.isActive)&&new Date(x.effectiveFrom).getTime()<=when):[];
-      const hist=latestPrice_(eligible)||latestPrice_(centralEligible);
-      if(hist&&Number(hist.purchasePrice)>0) lineCost=Math.round(qty*Number(hist.purchasePrice));
-    }
-    if(lineCost===null||!Number.isFinite(lineCost)){missingCostLinesByTx[tid]++;}
-    else costByTx[tid]+=lineCost;
-  });
-  const txWithDetails=new Set(detailRows.map(d=>String(d.transactionId)));
-  const missingCostLines=Object.values(missingCostLinesByTx).reduce((a,b)=>a+b,0)+tx.filter(t=>!txWithDetails.has(String(t.transactionId))).length;
-  const knownCostTransactions=tx.filter(t=>txWithDetails.has(String(t.transactionId))&&missingCostLinesByTx[String(t.transactionId)]===0).length;
-  const costTotal=Object.values(costByTx).reduce((a,b)=>a+Number(b||0),0);
-  const costDataComplete=tx.length>0&&missingCostLines===0;
+  const costTotal=sum(tx,'costSnapshotTotal');
+  const costDataComplete=tx.length>0&&tx.every(t=>t.costSnapshotTotal!==''&&t.costSnapshotTotal!==null&&t.costSnapshotTotal!==undefined);
   const grossProfit=sales-costTotal;
   const byCashier={};
   tx.forEach(t=>{const key=String(t.createdBy||'TIDAK_DIKETAHUI');const u=allUsers.find(x=>String(x.userId)===key);if(!byCashier[key])byCashier[key]={userId:key,cashier:u?String(u.displayName):key,username:u?String(u.username):'',transactionCount:0,salesTotal:0,paidTotal:0,receivable:0};byCashier[key].transactionCount++;byCashier[key].salesTotal+=Number(t.salesTotal||0);byCashier[key].paidTotal+=Number(t.paidTotal||0);byCashier[key].receivable+=Math.max(0,Number(t.salesTotal||0)-Number(t.paidTotal||0));});
   const daily={};
-  tx.forEach(t=>{const d=Utilities.formatDate(new Date(t.createdAt),Session.getScriptTimeZone(),'yyyy-MM-dd');if(!daily[d])daily[d]={date:d,sales:0,cost:0,transactions:0};daily[d].sales+=Number(t.salesTotal||0);daily[d].cost+=Number(costByTx[String(t.transactionId)]||0);daily[d].transactions++;});
+  tx.forEach(t=>{const d=Utilities.formatDate(new Date(t.createdAt),Session.getScriptTimeZone(),'yyyy-MM-dd');if(!daily[d])daily[d]={date:d,sales:0,cost:0,transactions:0};daily[d].sales+=Number(t.salesTotal||0);daily[d].cost+=Number(t.costSnapshotTotal||0);daily[d].transactions++;});
   payments.forEach(p=>{const d=Utilities.formatDate(new Date(p.createdAt),Session.getScriptTimeZone(),'yyyy-MM-dd');if(!daily[d])daily[d]={date:d,sales:0,cost:0,transactions:0};daily[d].paid=(daily[d].paid||0)+Number(p.amount||0);});
   expenses.forEach(x=>{const d=String(x.expenseDate).slice(0,10);if(!daily[d])daily[d]={date:d,sales:0,cost:0,transactions:0};daily[d].expense=(daily[d].expense||0)+Number(x.amount||0);});
   supplierPayments.forEach(x=>{const d=String(x.paymentDate).slice(0,10);if(!daily[d])daily[d]={date:d,sales:0,cost:0,transactions:0};daily[d].supplierPayment=(daily[d].supplierPayment||0)+Number(x.amount||0);});
@@ -1306,8 +1319,8 @@ function adminReport_(user, body) {
     const bPayments=rowsAsObjects_('PEMBAYARAN').filter(p=>String(p.branchId)===String(b.branchId)&&new Date(p.createdAt).getTime()>=from&&new Date(p.createdAt).getTime()<=to);
     const bexp=expenses.filter(x=>String(x.branchId)===String(b.branchId));
     const bpurchase=supplierPayments.filter(x=>String(x.branchId)===String(b.branchId));
-    const bs=sum(btx,'salesTotal'),bc=btx.reduce((n,t)=>n+Number(costByTx[String(t.transactionId)]||0),0),be=sum(bexp,'amount');
-    return {branchId:String(b.branchId),branchCode:String(b.branchCode||''),branchName:String(b.branchName||b.branchId),transactionCount:btx.length,salesTotal:bs,cashReceived:sum(bPayments,'amount'),expenseTotal:be,purchasePaymentTotal:sum(bpurchase,'amount'),grossProfit:bs-bc,grossProfitAvailable:btx.some(t=>txWithDetails.has(String(t.transactionId))&&Number(costByTx[String(t.transactionId)]||0)>=0),grossProfitComplete:btx.every(t=>txWithDetails.has(String(t.transactionId))&&missingCostLinesByTx[String(t.transactionId)]===0)};
+    const bs=sum(btx,'salesTotal'),bc=sum(btx,'costSnapshotTotal'),be=sum(bexp,'amount');
+    return {branchId:String(b.branchId),branchCode:String(b.branchCode||''),branchName:String(b.branchName||b.branchId),transactionCount:btx.length,salesTotal:bs,cashReceived:sum(bPayments,'amount'),expenseTotal:be,purchasePaymentTotal:sum(bpurchase,'amount'),grossProfit:bs-bc,grossProfitAvailable:btx.length>0&&btx.every(t=>t.costSnapshotTotal!==''&&t.costSnapshotTotal!==null&&t.costSnapshotTotal!==undefined)};
   });
   // Prior-period comparison uses an equal-length window; it is not mixed into current-period totals.
   const span=Math.max(86400000,toDate.getTime()-fromDate.getTime()+1);
@@ -1318,7 +1331,7 @@ function adminReport_(user, body) {
   return {
     from:body.from||'',to:body.to||'',transactionCount:tx.length,salesTotal:sales,cashReceived:paid,receivable:receivable,
     expenseTotal:expenseTotal,purchasePaymentTotal:purchasePaymentTotal,totalCashOutflow:expenseTotal+purchasePaymentTotal,netCashAfterExpenses:paid-expenseTotal-purchasePaymentTotal,costTotal:costTotal,grossProfit:grossProfit,
-    grossProfitAvailable:knownCostTransactions>0,grossProfitComplete:costDataComplete,missingCostLines:missingCostLines,knownCostTransactions:knownCostTransactions,paidTransactions:tx.filter(t=>String(t.paymentStatus)==='LUNAS').length,
+    grossProfitAvailable:costDataComplete,paidTransactions:tx.filter(t=>String(t.paymentStatus)==='LUNAS').length,
     unpaidTransactions:tx.filter(t=>String(t.paymentStatus)!=='LUNAS').length,
     branches:branches.map(b=>String(b.branchName)),branchOptions:branches.map(b=>({branchId:String(b.branchId),branchCode:String(b.branchCode||''),branchName:String(b.branchName||b.branchId)})),
     cashierOptions:Object.keys(employeeOptionsMap).map(k=>employeeOptionsMap[k]).sort((a,b)=>a.displayName.localeCompare(b.displayName)),
@@ -1351,30 +1364,6 @@ function uiAdminListTransactions(token,payload){
   branches.forEach(b=>{const bid=String(b.branchId);const rows=v62WithBranch_(bid,()=>adminListTransactions_(u,Object.assign({},p,{branchId:bid})));out=out.concat(rows||[]);});
   return out.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,500);
 }
-function uiAdminListSoldItems(token,payload){
-  const u=requireAdminPanelSession_(token),p=Object.assign({},payload||{}),requested=String(p.branchId||'').trim();
-  const readBranch=(bid)=>v62WithBranch_(bid,()=>adminListSoldItems_(u,Object.assign({},p,{branchId:bid})));
-  if(requested)return readBranch(requested);
-  const branches=authorizedBranches_(u,'');let out=[];
-  branches.forEach(b=>{out=out.concat(readBranch(String(b.branchId))||[]);});
-  return out.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5000);
-}
-function adminListSoldItems_(user,body){
-  assertCatalogAdmin_(user);body=body||{};
-  const branches=authorizedBranches_(user,body.branchId||'');
-  const ids=branches.map(b=>String(b.branchId));
-  const from=body.from?new Date(String(body.from)+'T00:00:00').getTime():0;
-  const to=body.to?new Date(String(body.to)+'T23:59:59.999').getTime():Date.now()+86400000;
-  const users=rowsAsObjects_('USERS');
-  const tx=rowsAsObjects_('TRANSAKSI').filter(t=>ids.includes(String(t.branchId))&&String(t.status)!=='DIBATALKAN'&&new Date(t.createdAt).getTime()>=from&&new Date(t.createdAt).getTime()<=to);
-  const txMap={};tx.forEach(t=>txMap[String(t.transactionId)]=t);
-  const details=rowsAsObjects_('DETAIL_TRANSAKSI').filter(d=>!!txMap[String(d.transactionId)]).map(d=>{
-    const t=txMap[String(d.transactionId)],u=users.find(x=>String(x.userId)===String(t.createdBy));
-    return {detailId:String(d.detailId||''),transactionId:String(t.transactionId),branchId:String(t.branchId),createdAt:String(t.createdAt),receiptNumber:String(t.receiptNumber||''),customerLabel:String(t.customerLabel||'Pelanggan umum'),cashier:u?String(u.displayName):String(t.createdBy||'-'),productId:String(d.productId||''),productName:String(d.productNameSnapshot||'Produk tidak bernama'),quantity:Number(d.quantity||0),unit:String(d.unit||''),sellingPrice:Number(d.sellingPriceSnapshot||0),lineSalesTotal:Number(d.lineSalesTotal||0),purchasePrice:Number(d.purchasePriceSnapshot||0),lineCostTotal:d.lineCostTotal===''||d.lineCostTotal===null||d.lineCostTotal===undefined?null:Number(d.lineCostTotal),lineGrossProfit:d.lineGrossProfit===''||d.lineGrossProfit===null||d.lineGrossProfit===undefined?null:Number(d.lineGrossProfit)};
-  });
-  return details.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5000);
-}
-
 function uiAdminReport(token,payload){
   const u=requireAdminPanelSession_(token),p=Object.assign({},payload||{}), requested=String(p.branchId||'').trim();
   if(requested) return v62WithBranch_(requested,()=>adminReport_(u,Object.assign({},p,{branchId:requested})));
@@ -1404,8 +1393,8 @@ function v62MergeAdminReports_(reports,branches,filters){
   const cashierSummary=mergeRows('cashierSummary','userId',['transactionCount','salesTotal','paidTotal','receivable']);
   cashierSummary.sort((a,b)=>Number(b.salesTotal||0)-Number(a.salesTotal||0));
   const cashierMap={};reports.forEach(r=>(r.cashierOptions||[]).forEach(x=>cashierMap[String(x.userId)] = x));
-  const complete=reports.every(r=>r.grossProfitComplete!==false); const anyProfit=reports.some(r=>r.grossProfitAvailable===true);
-  return {from:filters.from||'',to:filters.to||'',transactionCount:txCount,salesTotal:sales,cashReceived:sum('cashReceived'),receivable:sum('receivable'),expenseTotal:sum('expenseTotal'),purchasePaymentTotal:sum('purchasePaymentTotal'),totalCashOutflow:sum('totalCashOutflow'),netCashAfterExpenses:sum('netCashAfterExpenses'),costTotal:sum('costTotal'),grossProfit:anyProfit?sales-sum('costTotal'):null,grossProfitAvailable:anyProfit,grossProfitComplete:complete,missingCostLines:sum('missingCostLines'),knownCostTransactions:sum('knownCostTransactions'),paidTransactions:sum('paidTransactions'),unpaidTransactions:sum('unpaidTransactions'),branches:branches.map(b=>String(b.branchName||b.branchId)),branchOptions:branches.map(b=>({branchId:String(b.branchId),branchCode:String(b.branchCode||''),branchName:String(b.branchName||b.branchId)})),cashierOptions:Object.keys(cashierMap).map(k=>cashierMap[k]).sort((a,b)=>String(a.displayName).localeCompare(String(b.displayName))),cashierSummary:cashierSummary,productSummary:productSummary,dailyTrend:dailyTrend,branchSummary:branchSummary,previousSales:previous,salesChangePct:previous>0?((sales-previous)/previous)*100:null,cashierFilterApplied:!!filters.cashierId,expenseAllocationNote:filters.cashierId?'Pengeluaran ditampilkan pada tingkat cabang/periode dan tidak dialokasikan per kasir.':''};
+  const complete=reports.every(r=>r.grossProfitAvailable!==false);
+  return {from:filters.from||'',to:filters.to||'',transactionCount:txCount,salesTotal:sales,cashReceived:sum('cashReceived'),receivable:sum('receivable'),expenseTotal:sum('expenseTotal'),purchasePaymentTotal:sum('purchasePaymentTotal'),totalCashOutflow:sum('totalCashOutflow'),netCashAfterExpenses:sum('netCashAfterExpenses'),costTotal:sum('costTotal'),grossProfit:complete?sales-sum('costTotal'):null,grossProfitAvailable:complete,paidTransactions:sum('paidTransactions'),unpaidTransactions:sum('unpaidTransactions'),branches:branches.map(b=>String(b.branchName||b.branchId)),branchOptions:branches.map(b=>({branchId:String(b.branchId),branchCode:String(b.branchCode||''),branchName:String(b.branchName||b.branchId)})),cashierOptions:Object.keys(cashierMap).map(k=>cashierMap[k]).sort((a,b)=>String(a.displayName).localeCompare(String(b.displayName))),cashierSummary:cashierSummary,productSummary:productSummary,dailyTrend:dailyTrend,branchSummary:branchSummary,previousSales:previous,salesChangePct:previous>0?((sales-previous)/previous)*100:null,cashierFilterApplied:!!filters.cashierId,expenseAllocationNote:filters.cashierId?'Pengeluaran ditampilkan pada tingkat cabang/periode dan tidak dialokasikan per kasir.':''};
 }
 
 

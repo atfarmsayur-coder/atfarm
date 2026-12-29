@@ -1,0 +1,21 @@
+AT FARM ADMIN V90 — PENGATURAN ONLINE PER CABANG + LOGO NOTA
+
+PERUBAHAN
+- Pengaturan printer/nota tidak lagi disimpan di localStorage Admin.
+- Pengaturan disimpan pada sheet PENGATURAN di database operasional cabang terpilih.
+- Kasir mengambil pengaturan online saat memuat katalog/cabang dan saat aplikasi kembali aktif.
+- Logo nota diunggah melalui Pengaturan Aplikasi, dikompres menjadi JPEG ringan, dan disimpan bersama pengaturan cabang.
+- Semua perangkat kasir yang masuk ke cabang yang sama akan menggunakan konfigurasi yang sama.
+
+PEMASANGAN
+1. Upload seluruh isi folder atfarm-main ke repository GitHub Pages ADMIN: atfarm.
+2. Salin isi Code.gs ke project Apps Script PUSAT, simpan, lalu Deploy > Manage deployments > Edit > New version > Deploy.
+3. Buka ulang aplikasi Admin dan Kasir dengan internet aktif.
+4. Admin Pusat pilih cabang, atur printer/identitas, unggah logo, lalu SIMPAN PENGATURAN.
+5. Tutup dan buka kembali aplikasi Kasir di HP lain atau muat ulang agar konfigurasi online terbaru diambil.
+
+CATATAN
+- Data setting disimpan per database cabang, bukan per HP.
+- Logo dibatasi sekitar 35 KB setelah kompresi agar aman disimpan dalam satu sel Google Sheets.
+- Perlu mengaktifkan sheet PENGATURAN pada database operasional cabang; proyek ini sudah mendeklarasikan sheet tersebut.
+- Belum menguji langsung pada akun/Spreadsheet produksi.
