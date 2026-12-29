@@ -949,6 +949,7 @@ const UI_API_METHODS_ = {
   uiAdminSetStock: uiAdminSetStock,
   uiAdminUpdateBranchInventory: uiAdminUpdateBranchInventory,
   uiAdminListTransactions: uiAdminListTransactions,
+  uiAdminListSoldItems: uiAdminListSoldItems,
   uiAdminReport: uiAdminReport,
   uiAdminCancelSale: uiAdminCancelSale,
   uiAdminAddExpense: uiAdminAddExpense,
@@ -1350,6 +1351,30 @@ function uiAdminListTransactions(token,payload){
   branches.forEach(b=>{const bid=String(b.branchId);const rows=v62WithBranch_(bid,()=>adminListTransactions_(u,Object.assign({},p,{branchId:bid})));out=out.concat(rows||[]);});
   return out.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,500);
 }
+function uiAdminListSoldItems(token,payload){
+  const u=requireAdminPanelSession_(token),p=Object.assign({},payload||{}),requested=String(p.branchId||'').trim();
+  const readBranch=(bid)=>v62WithBranch_(bid,()=>adminListSoldItems_(u,Object.assign({},p,{branchId:bid})));
+  if(requested)return readBranch(requested);
+  const branches=authorizedBranches_(u,'');let out=[];
+  branches.forEach(b=>{out=out.concat(readBranch(String(b.branchId))||[]);});
+  return out.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5000);
+}
+function adminListSoldItems_(user,body){
+  assertCatalogAdmin_(user);body=body||{};
+  const branches=authorizedBranches_(user,body.branchId||'');
+  const ids=branches.map(b=>String(b.branchId));
+  const from=body.from?new Date(String(body.from)+'T00:00:00').getTime():0;
+  const to=body.to?new Date(String(body.to)+'T23:59:59.999').getTime():Date.now()+86400000;
+  const users=rowsAsObjects_('USERS');
+  const tx=rowsAsObjects_('TRANSAKSI').filter(t=>ids.includes(String(t.branchId))&&String(t.status)!=='DIBATALKAN'&&new Date(t.createdAt).getTime()>=from&&new Date(t.createdAt).getTime()<=to);
+  const txMap={};tx.forEach(t=>txMap[String(t.transactionId)]=t);
+  const details=rowsAsObjects_('DETAIL_TRANSAKSI').filter(d=>!!txMap[String(d.transactionId)]).map(d=>{
+    const t=txMap[String(d.transactionId)],u=users.find(x=>String(x.userId)===String(t.createdBy));
+    return {detailId:String(d.detailId||''),transactionId:String(t.transactionId),branchId:String(t.branchId),createdAt:String(t.createdAt),receiptNumber:String(t.receiptNumber||''),customerLabel:String(t.customerLabel||'Pelanggan umum'),cashier:u?String(u.displayName):String(t.createdBy||'-'),productId:String(d.productId||''),productName:String(d.productNameSnapshot||'Produk tidak bernama'),quantity:Number(d.quantity||0),unit:String(d.unit||''),sellingPrice:Number(d.sellingPriceSnapshot||0),lineSalesTotal:Number(d.lineSalesTotal||0),purchasePrice:Number(d.purchasePriceSnapshot||0),lineCostTotal:d.lineCostTotal===''||d.lineCostTotal===null||d.lineCostTotal===undefined?null:Number(d.lineCostTotal),lineGrossProfit:d.lineGrossProfit===''||d.lineGrossProfit===null||d.lineGrossProfit===undefined?null:Number(d.lineGrossProfit)};
+  });
+  return details.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5000);
+}
+
 function uiAdminReport(token,payload){
   const u=requireAdminPanelSession_(token),p=Object.assign({},payload||{}), requested=String(p.branchId||'').trim();
   if(requested) return v62WithBranch_(requested,()=>adminReport_(u,Object.assign({},p,{branchId:requested})));

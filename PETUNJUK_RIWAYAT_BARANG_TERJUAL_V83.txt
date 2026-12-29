@@ -1,0 +1,23 @@
+AT FARM ADMIN — RIWAYAT BARANG TERJUAL V83
+
+FITUR BARU
+- Card Riwayat Barang Terjual ditambahkan di menu Keuangan & Laporan.
+- Data ditampilkan per baris barang pada setiap transaksi, bukan digabung per nota.
+- Filter tanggal mulai dan tanggal akhir.
+- Filter cabang mengikuti kewenangan akun yang sedang login.
+- Pencarian nama barang langsung pada hasil yang dimuat.
+- Menampilkan tanggal, cabang, nama barang, kuantitas (termasuk pecahan), harga jual, subtotal, nomor nota, dan kasir.
+- Ekspor hasil ke CSV.
+- Transaksi dibatalkan tidak ditampilkan.
+
+PEMASANGAN
+1. Upload isi folder atfarm-main ke repository GitHub Pages ADMIN: atfarmsayur-coder/atfarm. File index.html adalah halaman utama; admin.html disertakan dengan perubahan yang sama.
+2. Ganti Code.gs di project Apps Script PUSAT dengan Code.gs dari ZIP ini, simpan, lalu deploy sebagai versi baru. Fungsi baru uiAdminListSoldItems harus ikut terpasang di backend.
+3. Jangan pasang ke repository KASIR at-farm-sayur-kasir.
+4. Setelah GitHub Pages selesai diperbarui, tutup aplikasi lalu buka ulang/refresh. Cache PWA dinaikkan ke V83 agar file baru dimuat.
+
+CATATAN
+- Data berasal dari sheet TRANSAKSI dan DETAIL_TRANSAKSI yang sudah ada. Tidak ada sheet baru dan tidak ada perubahan/penghapusan data lama.
+- Satu baris mewakili satu detail barang dalam satu nota. Produk yang sama pada nota berbeda tetap muncul terpisah.
+- Maksimal 5.000 baris terbaru ditampilkan per permintaan; gunakan filter tanggal/cabang untuk periode yang lebih spesifik bila data sangat banyak.
+- Sintaks JavaScript frontend telah diperiksa. Pengujian langsung terhadap spreadsheet dan deployment akun pengguna belum dilakukan.

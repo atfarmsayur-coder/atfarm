@@ -10,7 +10,7 @@
     'uiBranchSetPrice','uiBranchSaveStaff','uiAddPayment','uiCashierUpdateProfile'
   ]);
   const READS = new Set([
-    'uiAdminMe','uiListProducts','uiAdminListStock','uiAdminListTransactions','uiAdminReport',
+    'uiAdminMe','uiListProducts','uiAdminListStock','uiAdminListTransactions','uiAdminListSoldItems','uiAdminReport',
     'uiAdminListExpenses','uiAdminListSuppliers','uiAdminListPurchases','uiAdminListStockMovements',
     'uiAdminListSupplierPayments','uiListMembers','uiCashierCatalog','uiCashierBranches',
     'uiListReceivables','uiCashierPurchaseHistory','uiV18ListBranches','uiV18ListUsers',
