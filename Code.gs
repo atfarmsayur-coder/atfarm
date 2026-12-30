@@ -14,7 +14,6 @@ const APP = {
     PRODUK: ['productId','sku','productName','category','baseUnit','priceUnit','isActive','createdAt'],
     HARGA_PUSAT: ['priceId','productId','purchasePrice','sellingPrice','effectiveFrom','isActive','updatedAt','updatedBy'],
     HARGA_CABANG: ['branchPriceId','branchId','productId','purchasePrice','sellingPrice','effectiveFrom','isActive','updatedAt','updatedBy'],
-    STOK_CABANG: ['stockId','branchId','productId','quantityBase','updatedAt'],
     TRANSAKSI: ['transactionId','branchId','receiptNumber','customerLabel','status','paymentStatus','salesTotal','paidTotal','costSnapshotTotal','grossProfitSnapshot','receiptRequested','createdBy','createdAt','updatedAt','cancelReason','syncId'],
     DETAIL_TRANSAKSI: ['detailId','transactionId','productId','productNameSnapshot','quantity','unit','quantityBase','sellingPriceSnapshot','purchasePriceSnapshot','lineSalesTotal','lineCostTotal','lineGrossProfit'],
     PEMBAYARAN: ['paymentId','transactionId','branchId','amount','method','paymentType','createdBy','createdAt','note'],
@@ -482,7 +481,7 @@ function rowsAsObjects_(sheetName) {
 // V62 request-scoped branch database routing. Never route identity/control tables
 // (USERS, SESSIONS, CABANG, DATABASE_CABANG) away from the master spreadsheet.
 var V62_CONTEXT_BRANCH_ID_ = '';
-const V62_OPERATIONAL_SHEETS_ = ['PRODUK','PRODUK_CABANG','HARGA_PUSAT','HARGA_CABANG','STOK_CABANG','TRANSAKSI','DETAIL_TRANSAKSI','PEMBAYARAN','PENGELUARAN','RIWAYAT_HARGA','PENGATURAN','KETERSEDIAAN_PRODUK','PEMBELIAN','DETAIL_PEMBELIAN','PEMBAYARAN_PEMASOK','STOK_MUTASI','PEMASOK'];
+const V62_OPERATIONAL_SHEETS_ = ['PRODUK','PRODUK_CABANG','HARGA_PUSAT','HARGA_CABANG','TRANSAKSI','DETAIL_TRANSAKSI','PEMBAYARAN','PENGELUARAN','RIWAYAT_HARGA','PENGATURAN','KETERSEDIAAN_PRODUK','PEMBELIAN','DETAIL_PEMBELIAN','PEMBAYARAN_PEMASOK','STOK_MUTASI','PEMASOK'];
 function v62WithBranch_(branchId, callback) {
   const bid = String(branchId || '').trim();
   if (!bid) throw new Error('CABANG_AKTIF_WAJIB_DIPILIH');
@@ -581,7 +580,6 @@ function v62CreateOperationalDatabase_(branch) {
     PEMASOK: ['supplierId','supplierName','phone','address','notes','isActive','createdAt'],
     PEMBAYARAN_PEMASOK: ['paymentId','purchaseId','supplierId','branchId','amount','paymentDate','method','reference','note','createdBy','createdAt'],
     PEMBELIAN: ['purchaseId','branchId','supplierId','invoiceNumber','purchaseDate','totalAmount','paidAmount','paymentStatus','note','createdBy','createdAt'],
-    DETAIL_PEMBELIAN: ['purchaseDetailId','purchaseId','productId','productNameSnapshot','quantity','unit','quantityBase','unitCost','lineTotal'],
     STOK_MUTASI: ['movementId','branchId','productId','movementType','referenceId','quantityIn','quantityOut','balanceAfter','unitCost','movementDate','createdBy','note'],
     MEMBER_PELANGGAN: ['memberId','memberName','phone','address','notes','isActive','createdAt','createdBy'],
     PRODUK_CABANG: (typeof V42_BRANCH_PRODUCT_HEADERS_ !== 'undefined' ? V42_BRANCH_PRODUCT_HEADERS_ : ['branchProductId','branchId','sku','productName','category','baseUnit','priceUnit','isActive','createdAt'])
@@ -589,7 +587,7 @@ function v62CreateOperationalDatabase_(branch) {
   Object.keys(extraDefs).forEach(name=>{let sh=ss.getSheetByName(name);if(!sh)sh=ss.insertSheet(name);if(sh.getLastRow()===0){sh.getRange(1,1,1,extraDefs[name].length).setValues([extraDefs[name]]);sh.setFrozenRows(1);}});
   // Seed the new branch database from the corresponding master rows. This is a
   // one-time copy for a newly created DB; it never deletes or moves master data.
-  const seedNames=['PRODUK','HARGA_PUSAT','HARGA_CABANG','STOK_CABANG','PRODUK_CABANG','KETERSEDIAAN_PRODUK','PEMASOK','PEMBELIAN','DETAIL_PEMBELIAN','PEMBAYARAN_PEMASOK','STOK_MUTASI','MEMBER_PELANGGAN'];
+  const seedNames=['PRODUK','HARGA_PUSAT','HARGA_CABANG','PRODUK_CABANG','KETERSEDIAAN_PRODUK','MEMBER_PELANGGAN'];
   seedNames.forEach(name=>{
     const src=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty(APP.DB_PROP)).getSheetByName(name);
     const dst=ss.getSheetByName(name);
@@ -1001,7 +999,6 @@ const UI_API_METHODS_ = {
   uiLogout: uiLogout,
   uiAdminListStock: uiAdminListStock,
   uiAdminSetProductAvailability: uiAdminSetProductAvailability,
-  uiAdminSetStock: uiAdminSetStock,
   uiAdminUpdateBranchInventory: uiAdminUpdateBranchInventory,
   uiAdminListTransactions: uiAdminListTransactions,
   uiAdminListSoldItems: uiAdminListSoldItems,
@@ -1009,12 +1006,7 @@ const UI_API_METHODS_ = {
   uiAdminCancelSale: uiAdminCancelSale,
   uiAdminAddExpense: uiAdminAddExpense,
   uiAdminListExpenses: uiAdminListExpenses,
-  uiAdminListSuppliers: uiAdminListSuppliers,
-  uiAdminSaveSupplier: uiAdminSaveSupplier,
-  uiAdminCreatePurchase: uiAdminCreatePurchase,
   uiAdminListPurchases: uiAdminListPurchases,
-  uiAdminListStockMovements: uiAdminListStockMovements,
-  uiAdminPaySupplier: uiAdminPaySupplier,
   uiAdminListSupplierPayments: uiAdminListSupplierPayments,
   uiListMembers: uiListMembers,
   uiSaveMember: uiSaveMember,
@@ -1218,19 +1210,6 @@ function branchAdminSaveStaff_(user,p) {
 // ===== STOK, MONITORING TRANSAKSI & LAPORAN ADMIN =====
 function adminListStock_(user, requestedBranchId) { assertCatalogAdmin_(user); return v42AdminListStock_(user,requestedBranchId); }
 
-function adminSetStock_(user, body) {
-  assertCatalogAdmin_(user);
-  const branchId=resolveUserBranch_(user,body.branchId);
-  const productId=String(body.productId||''), qty=Number(body.quantityBase);
-  if(!productId || !v42FindBranchProduct_(branchId,productId)) throw new Error('PRODUK_TIDAK_DITEMUKAN');
-  if(!Number.isFinite(qty)||qty<0) throw new Error('STOK_TIDAK_VALID');
-  const sh=getSheet_('STOK_CABANG'), data=sh.getDataRange().getValues(), h=data[0].map(String);
-  const bi=h.indexOf('branchId'), pi=h.indexOf('productId'), qi=h.indexOf('quantityBase'), ui=h.indexOf('updatedAt');
-  const i=data.findIndex((r,n)=>n>0&&String(r[bi])===branchId&&String(r[pi])===productId);
-  if(i>0){sh.getRange(i+1,qi+1).setValue(qty);sh.getRange(i+1,ui+1).setValue(now_());}
-  else sh.appendRow(['STK-'+Utilities.getUuid(),branchId,productId,qty,now_()]);
-  return {branchId,productId,quantityBase:qty};
-}
 function adminUpdateBranchInventory_(user, body) {
   assertCatalogAdmin_(user);
   body=body||{};
@@ -1372,7 +1351,6 @@ function uiAdminListStock(token,branchId){
   return out;
 }
 function uiAdminSetProductAvailability(token,payload){const u=requireAdminPanelSession_(token),p=payload||{};return v62WithBranch_(p.branchId||resolveUserBranch_(u,''),()=>adminSetProductAvailability_(u,p));}
-function uiAdminSetStock(token,payload){const u=requireAdminPanelSession_(token),p=payload||{};return v62WithBranch_(p.branchId||resolveUserBranch_(u,''),()=>adminSetStock_(u,p));}
 function uiAdminUpdateBranchInventory(token,payload){const u=requireAdminPanelSession_(token),p=payload||{};return v62WithBranch_(p.branchId||resolveUserBranch_(u,''),()=>adminUpdateBranchInventory_(u,p));}
 function uiAdminListTransactions(token,payload){
   const u=requireAdminPanelSession_(token),p=Object.assign({},payload||{}), requested=String(p.branchId||'').trim();
@@ -1487,8 +1465,6 @@ function ensureV6Sheets_() {
     PEMASOK: ['supplierId','supplierName','phone','address','notes','isActive','createdAt'],
     PEMBAYARAN_PEMASOK: ['paymentId','purchaseId','supplierId','branchId','amount','paymentDate','method','reference','note','createdBy','createdAt'],
     PEMBELIAN: ['purchaseId','branchId','supplierId','invoiceNumber','purchaseDate','totalAmount','paidAmount','paymentStatus','note','createdBy','createdAt'],
-    DETAIL_PEMBELIAN: ['purchaseDetailId','purchaseId','productId','productNameSnapshot','quantity','unit','quantityBase','unitCost','lineTotal'],
-    STOK_MUTASI: ['movementId','branchId','productId','movementType','referenceId','quantityIn','quantityOut','balanceAfter','unitCost','movementDate','createdBy','note']
   };
   const masterId=PropertiesService.getScriptProperties().getProperty(APP.DB_PROP);
   if(!masterId) throw new Error('DATABASE_NOT_INITIALIZED');
@@ -1517,72 +1493,8 @@ function adminSaveSupplier_(user, body) {
   if(found>=0) sh.getRange(found+2,1,1,row.length).setValues([row]); else sh.appendRow(row);
   return {supplierId:id,supplierName:name};
 }
-function adminCreatePurchase_(user, body) {
-  assertPurchaseAdmin_(user);
-  const branchId=resolveUserBranch_(user,body.branchId||'');
-  const supplierId=String(body.supplierId||'');
-  const supplier=rowsAsObjects_('PEMASOK').find(x=>String(x.supplierId)===supplierId&&truthy_(x.isActive));
-  if(!supplier) throw new Error('PEMASOK_TIDAK_VALID');
-  const items=Array.isArray(body.items)?body.items:[];
-  if(!items.length) throw new Error('ITEM_PEMBELIAN_KOSONG');
-  const products=v42ProductsForBranch_(branchId);
-  const stockSh=getSheet_('STOK_CABANG');
-  const stockRows=rowsAsObjects_('STOK_CABANG');
-  const purchaseId='PUR-'+Utilities.getUuid().toUpperCase();
-  const purchaseDate=String(body.purchaseDate||Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd'));
-  const invoice=String(body.invoiceNumber||'').trim();
-  const normalized=[];
-  const seenProducts={};
-  let total=0;
-  items.forEach(it=>{
-    const p=products.find(x=>String(x.productId)===String(it.productId)&&truthy_(x.isActive));
-    const qty=Number(it.quantity||0), unit=String(it.unit||'').toLowerCase(), cost=Number(it.unitCost||0);
-    if(!p||!(qty>0)||!(cost>=0)||unit!==String(p.baseUnit).toLowerCase()) throw new Error('ITEM_PEMBELIAN_TIDAK_VALID');
-    if(seenProducts[String(p.productId)]) throw new Error('PRODUK_DUPLIKAT_GABUNGKAN_DALAM_SATU_BARIS');
-    seenProducts[String(p.productId)]=true;
-    const base=quantityToBase_(qty,unit,String(p.baseUnit).toLowerCase());
-    const line=qty*cost;
-    total+=line;
-    normalized.push({p,qty,unit,cost,base,line});
-  });
-  const paid=Math.max(0,Math.min(total,Number(body.paidAmount||0)));
-  const lock=LockService.getScriptLock(); lock.waitLock(20000);
-  try {
-    getSheet_('PEMBELIAN').appendRow([purchaseId,branchId,supplierId,invoice,purchaseDate,total,paid,paid>=total?'LUNAS':paid>0?'DP':'BELUM_LUNAS',String(body.note||''),user.userId,now_()]);
-    if(paid>0) getSheet_('PEMBAYARAN_PEMASOK').appendRow(['SPAY-'+Utilities.getUuid(),purchaseId,supplierId,branchId,paid,purchaseDate,String(body.paymentMethod||'TUNAI'),String(body.paymentReference||''),'Pembayaran awal saat input pembelian',user.userId,now_()]);
-    const detailSh=getSheet_('DETAIL_PEMBELIAN');
-    const movementSh=getSheet_('STOK_MUTASI');
-    normalized.forEach(x=>{
-      detailSh.appendRow(['PDT-'+Utilities.getUuid(),purchaseId,x.p.productId,x.p.productName,x.qty,x.unit,x.base,x.cost,x.line]);
-      const existing=stockRows.find(s=>String(s.branchId)===branchId&&String(s.productId)===String(x.p.productId));
-      const oldQty=existing?Number(existing.quantityBase||0):0;
-      const newQty=oldQty+x.base;
-      if(existing){
-        const vals=stockSh.getDataRange().getValues(), h=vals[0].map(String);
-        const ri=vals.findIndex((r,n)=>n>0&&String(r[h.indexOf('stockId')])===String(existing.stockId));
-        if(ri>0){stockSh.getRange(ri+1,h.indexOf('quantityBase')+1).setValue(newQty);stockSh.getRange(ri+1,h.indexOf('updatedAt')+1).setValue(now_());}
-      } else stockSh.appendRow(['STK-'+Utilities.getUuid(),branchId,x.p.productId,newQty,now_()]);
-      movementSh.appendRow(['MOV-'+Utilities.getUuid(),branchId,x.p.productId,'PEMBELIAN',purchaseId,x.base,0,newQty,x.cost,purchaseDate,user.userId,String(body.note||invoice||'Stok masuk pembelian')]);
-      // Barang yang baru diterima otomatis tersedia untuk kasir jika stok akhirnya positif.
-      const availabilitySh=ensureAvailabilitySheet_(),availabilityData=availabilitySh.getDataRange().getValues(),availabilityHead=availabilityData[0].map(String);
-      const abi=availabilityHead.indexOf('branchId'),api=availabilityHead.indexOf('productId'),ari=availabilityHead.indexOf('isReady'),aui=availabilityHead.indexOf('updatedAt'),aby=availabilityHead.indexOf('updatedBy');
-      const availabilityRow=availabilityData.findIndex((r,n)=>n>0&&String(r[abi])===branchId&&String(r[api])===String(x.p.productId));
-      if(availabilityRow>0){availabilitySh.getRange(availabilityRow+1,ari+1).setValue(newQty>0);availabilitySh.getRange(availabilityRow+1,aui+1).setValue(now_());availabilitySh.getRange(availabilityRow+1,aby+1).setValue(String(user.userId));}
-      else availabilitySh.appendRow([branchId,String(x.p.productId),newQty>0,now_(),String(user.userId)]);
-      // Harga modal rata-rata tertimbang per cabang, tanpa mengubah harga jual.
-      const cp=rowsAsObjects_('HARGA_CABANG').filter(z=>String(z.branchId)===branchId&&String(z.productId)===String(x.p.productId)&&truthy_(z.isActive));
-      const pp=rowsAsObjects_('HARGA_PUSAT').filter(z=>String(z.productId)===String(x.p.productId)&&truthy_(z.isActive));
-      const current=latestPrice_(cp.length?cp:pp);
-      const oldCost=current?Number(current.purchasePrice||0):0;
-      const oldBase=oldQty;
-      const avg=(oldBase*oldCost+x.base*x.cost)/(oldBase+x.base);
-      const selling=current?Number(current.sellingPrice||0):0;
-      const priceSh=getSheet_('HARGA_CABANG');
-      priceSh.appendRow(['BPH-'+Utilities.getUuid(),branchId,x.p.productId,avg,selling,now_(),true,now_(),user.userId]);
-    });
-    return {purchaseId,branchId,totalAmount:total,paidAmount:paid,remaining:total-paid,itemCount:normalized.length};
-  } finally {lock.releaseLock();}
-}
+// Input pembelian yang menambah saldo STOK_CABANG telah dihapus.
+// Belanja/kulakan dicatat melalui modul Pengeluaran dan harga modal per cabang.
 function adminListPurchases_(user, body) {
   assertPurchaseAdmin_(user);
   const branches=authorizedBranches_(user,body.branchId||''), ids=branches.map(b=>String(b.branchId));

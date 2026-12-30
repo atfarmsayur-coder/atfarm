@@ -158,48 +158,6 @@
 <div class="msg">Jika barang masih tersedia, pilih READY. Jika barang habis, pilih KOSONG. Kasir hanya dapat menjual produk berstatus READY. Tidak ada penghitungan jumlah stok pada menu ini. Tombol READY/KOSONG berada di sebelah kiri SIMPAN.</div>
 <div class="tablewrap"><table><thead><tr><th>Nama Produk</th><th>Harga beli/modal</th><th>Harga jual</th><th>Laba per satuan</th><th>Status & Aksi</th></tr></thead><tbody id="stockRows"></tbody></table></div><div id="stockMsg" class="muted">Pilih cabang untuk memuat persediaan.</div></section>
 
-<section class="card admin-section" id="pembelian" style="display:none!important">
-<div class="section-top"><div><div class="eyebrow">PENGELOLAAN AT FARM</div><h2>Pembelian & Pemasok</h2></div><button class="back-home" type="button" onclick="showAdminSection('home')">⌂ MENU UTAMA</button></div>
-<p class="muted">Kelola pemasok, pembelian stok, pembayaran utang, dan mutasi persediaan melalui submenu terpisah agar lebih ringkas dan mudah digunakan.</p>
-<nav class="purchase-tabs" aria-label="Menu Pembelian dan Pemasok">
- <button type="button" class="purchase-tab active" data-tab="pemasok" onclick="showPurchaseTab('pemasok')">👥 Data Pemasok</button>
- <button type="button" class="purchase-tab" data-tab="input" onclick="showPurchaseTab('input')">➕ Input Pembelian</button>
- <button type="button" class="purchase-tab" data-tab="riwayat" onclick="showPurchaseTab('riwayat')">📋 Riwayat Pembelian</button>
- <button type="button" class="purchase-tab" data-tab="pembayaran" onclick="showPurchaseTab('pembayaran')">💳 Pembayaran Pemasok</button>
- <button type="button" class="purchase-tab" data-tab="mutasi" onclick="showPurchaseTab('mutasi')">📦 Mutasi Stok</button>
-</nav>
-<div class="purchase-panel active" id="purchasePanel-pemasok">
- <h3>Tambah Pemasok Baru</h3>
- <div class="grid"><div><label>Nama pemasok</label><input id="supplierName" placeholder="Nama pemasok"></div><div><label>Telepon pemasok</label><input id="supplierPhone" placeholder="Nomor telepon"></div><div><label>Alamat pemasok</label><input id="supplierAddress" placeholder="Alamat"></div><div><label>Catatan pemasok</label><input id="supplierNotes" placeholder="Opsional"></div></div>
- <button class="secondary" onclick="saveSupplier()">SIMPAN PEMASOK</button>
- <h3>Daftar Pemasok</h3><button class="secondary" onclick="loadSuppliers()">MUAT DATA PEMASOK</button>
- <div class="tablewrap"><table><thead><tr><th>Nama Pemasok</th><th>Telepon</th><th>Alamat</th><th>Catatan</th></tr></thead><tbody id="supplierRows"></tbody></table></div>
-</div>
-<div class="purchase-panel" id="purchasePanel-input">
- <h3>Formulir Pembelian Stok</h3>
- <div class="grid"><div><label>Cabang</label><input id="purchaseBranch" value="BR-001"></div><div><label>Pemasok</label><select id="purchaseSupplier"></select></div><div><label>Tanggal pembelian</label><input id="purchaseDate" type="date"></div><div><label>No. faktur/nota</label><input id="purchaseInvoice" placeholder="Opsional"></div><div><label>Uang dibayar (Rp)</label><input id="purchasePaid" type="number" min="0" value="0"></div></div>
- <h3>Barang yang dibeli</h3><div id="purchaseItems"></div><button class="secondary" onclick="addPurchaseItem()">+ TAMBAH BARANG</button>
- <label>Catatan pembelian</label><input id="purchaseNote" placeholder="Keterangan tambahan">
- <button onclick="savePurchase()">SIMPAN PEMBELIAN & TAMBAH STOK</button>
-</div>
-<div class="purchase-panel" id="purchasePanel-riwayat">
- <h3>Riwayat Pembelian</h3><p class="table-note">Tanggal, cabang, pemasok, nota, status pembayaran, total, pembayaran, dan sisa utang.</p><button class="secondary" onclick="loadPurchases()">MUAT RIWAYAT PEMBELIAN</button>
- <div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>Cabang</th><th>Pemasok</th><th>Nota</th><th>Status</th><th>Total</th><th>Dibayar</th><th>Sisa</th></tr></thead><tbody id="purchaseRows"></tbody></table></div>
-</div>
-<div class="purchase-panel" id="purchasePanel-pembayaran">
- <h3>Catat Pembayaran Utang Pemasok</h3>
- <div class="grid"><div><label>Pilih nota pembelian yang masih memiliki utang</label><select id="supplierDebtPurchase"></select></div><div><label>Tanggal pembayaran</label><input id="supplierPaymentDate" type="date"></div><div><label>Nominal pembayaran (Rp)</label><input id="supplierPaymentAmount" type="number" min="1" placeholder="Nominal"></div><div><label>Metode</label><select id="supplierPaymentMethod"><option>TUNAI</option><option>TRANSFER</option><option>QRIS</option><option>LAINNYA</option></select></div><div><label>Referensi/bukti</label><input id="supplierPaymentReference" placeholder="No. transfer atau referensi"></div><div><label>Catatan</label><input id="supplierPaymentNote" placeholder="Opsional"></div></div>
- <button onclick="saveSupplierPayment()">CATAT PEMBAYARAN UTANG</button><div id="supplierPaymentMsg" class="msg"></div>
- <h3>Riwayat Pembayaran Pemasok</h3><p class="table-note">Setiap pembayaran awal dan cicilan utang ditampilkan sebagai satu baris transaksi kas keluar.</p><button class="secondary" onclick="loadSupplierPayments()">MUAT RIWAYAT PEMBAYARAN</button>
- <div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>Cabang</th><th>Pemasok</th><th>Nota</th><th>Metode</th><th>Referensi</th><th>Catatan</th><th>Nominal</th></tr></thead><tbody id="supplierPaymentRows"></tbody></table></div>
-</div>
-<div class="purchase-panel" id="purchasePanel-mutasi">
- <h3>Kartu Mutasi Stok</h3><p class="table-note">Pergerakan stok masuk/keluar dan saldo akhir.</p><button class="secondary" onclick="loadMovements()">MUAT MUTASI STOK</button>
- <div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Produk</th><th>Masuk</th><th>Keluar</th><th>Saldo</th><th>Keterangan</th></tr></thead><tbody id="movementRows"></tbody></table></div>
-</div>
-<div id="purchaseMsg" class="msg"></div>
-</section>
-
 <section class="card admin-section" id="dashboard-keuangan">
 <div class="section-top"><div><div class="eyebrow">PUSAT PENGAWASAN BISNIS</div><h2>Dashboard & Laporan Keuangan</h2></div><button class="back-home" type="button" onclick="showAdminSection('home')">⌂ MENU UTAMA</button></div>
 <p class="muted">Pantau omzet, penerimaan, piutang, biaya, estimasi laba, performa cabang, dan produktivitas kasir sesuai wilayah kewenangan akun.</p>
@@ -235,10 +193,10 @@
 </main></div>
 <script>
 const ROLE_ACCESS = {
-  ADMIN_PUSAT: ['dashboard-keuangan','cabang','karyawan','produk','impor','daftar-produk','stok','pembelian','pengeluaran','transaksi','cashier','riwayat-barang-terjual'],
-  KETUA: ['dashboard-keuangan','produk','impor','daftar-produk','stok','pembelian','pengeluaran','transaksi','cashier','riwayat-barang-terjual'],
-  MANAGER: ['dashboard-keuangan','produk','impor','daftar-produk','stok','pembelian','pengeluaran','transaksi','cashier','riwayat-barang-terjual'],
-  ADMIN_CABANG: ['karyawan','produk','daftar-produk','stok','pembelian','pengeluaran','transaksi','cashier','riwayat-barang-terjual']
+  ADMIN_PUSAT: ['dashboard-keuangan','cabang','karyawan','produk','impor','daftar-produk','stok','pengeluaran','transaksi','cashier','riwayat-barang-terjual'],
+  KETUA: ['dashboard-keuangan','produk','impor','daftar-produk','stok','pengeluaran','transaksi','cashier','riwayat-barang-terjual'],
+  MANAGER: ['dashboard-keuangan','produk','impor','daftar-produk','stok','pengeluaran','transaksi','cashier','riwayat-barang-terjual'],
+  ADMIN_CABANG: ['karyawan','produk','daftar-produk','stok','pengeluaran','transaksi','cashier','riwayat-barang-terjual']
 };
 function roleAllowedSections(){
   const role=String((activeAdminUser||{}).role||'').trim().toUpperCase();
@@ -305,7 +263,7 @@ function adminNavigate(tab){
 }
 function syncAdminNavForSection(id){
  if(id==='home'){adminNavigate(activeAdminNav||'home');return}
- const map={'cabang':'toko','karyawan':'toko','produk':'toko','daftar-produk':'toko','impor':'toko','stok':'persediaan','pembelian':'persediaan','dashboard-keuangan':'keuangan','pengeluaran':'keuangan','transaksi':'keuangan'};
+ const map={'cabang':'toko','karyawan':'toko','produk':'toko','daftar-produk':'toko','impor':'toko','stok':'persediaan','dashboard-keuangan':'keuangan','pengeluaran':'keuangan','transaksi':'keuangan'};
  const tab=map[id]||'home';activeAdminNav=tab;
  document.querySelectorAll('.admin-nav-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===tab));
  // Sinkronkan header SETELAH status navigasi diperbarui. Sebelumnya header
@@ -650,72 +608,8 @@ async function cancelSale(id){let reason=prompt('Alasan pembatalan (wajib, minim
 $('expenseDate').value=todayISO();
 function refreshStockProducts(){const el=$('stockProduct');if(!el)return;el.innerHTML=products.map(p=>`<option value="${p.productId}">${esc(p.productName)} (${esc(p.baseUnit)})</option>`).join('')}
 
-let suppliers=[],purchaseLineCount=0,purchaseCache=[];
-function addPurchaseItem(){
- const id=++purchaseLineCount, opts=products.map(p=>`<option value="${p.productId}">${esc(p.productName)} (${esc(p.baseUnit)})</option>`).join('');
- const d=document.createElement('div');d.className='card';d.id='purchaseLine'+id;
- d.innerHTML=`<div class="grid"><div><label>Produk</label><select class="p-product">${opts}</select></div><div><label>Jumlah</label><input class="p-qty" type="number" min="0.001" step="0.001" placeholder="Jumlah"></div><div><label>Harga modal per satuan dasar (Rp)</label><input class="p-cost" type="number" min="0" step="1" placeholder="Harga beli per kg/pcs"></div></div><button class="danger" onclick="this.parentElement.remove()">HAPUS BARIS</button>`;
- $('purchaseItems').appendChild(d);
-}
-function showPurchaseTab(name){
- const valid=['pemasok','input','riwayat','pembayaran','mutasi'];
- if(!valid.includes(name)) name='pemasok';
- document.querySelectorAll('.purchase-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
- document.querySelectorAll('.purchase-panel').forEach(p=>p.classList.toggle('active',p.id==='purchasePanel-'+name));
- try{sessionStorage.setItem('atFarmPurchaseTab',name)}catch(e){}
- if(name==='riwayat') loadPurchases();
- if(name==='pembayaran'){loadPurchases();loadSupplierPayments();}
- if(name==='mutasi') loadMovements();
- if(name==='pemasok') loadSuppliers();
-}
-async function loadSuppliers(){
- try{
-  suppliers=await call('uiAdminListSuppliers',token,$('purchaseBranch').value.trim());
-  $('purchaseSupplier').innerHTML=suppliers.map(s=>`<option value="${s.supplierId}">${esc(s.supplierName)}</option>`).join('')||'<option value="">Belum ada pemasok</option>';
-  if($('supplierRows')) $('supplierRows').innerHTML=suppliers.map(s=>`<tr><td><b>${esc(s.supplierName)}</b></td><td>${esc(s.phone||'-')}</td><td>${esc(s.address||'-')}</td><td>${esc(s.notes||'-')}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">Belum ada data pemasok.</td></tr>';
- }catch(e){$('purchaseMsg').textContent='Gagal memuat pemasok: '+e.message}
-}
-async function saveSupplier(){
- try{const r=await call('uiAdminSaveSupplier',token,{branchId:$('purchaseBranch').value.trim(),supplierName:$('supplierName').value,phone:$('supplierPhone').value,address:$('supplierAddress').value,notes:$('supplierNotes').value});$('supplierName').value='';$('supplierPhone').value='';$('supplierAddress').value='';$('supplierNotes').value='';await loadSuppliers();$('purchaseMsg').textContent='Pemasok tersimpan: '+r.supplierName}
- catch(e){$('purchaseMsg').textContent='Gagal menyimpan pemasok: '+e.message}
-}
-async function savePurchase(){
- try{
-  const items=[...$('purchaseItems').querySelectorAll('[id^="purchaseLine"]')].map(el=>({productId:el.querySelector('.p-product').value,quantity:Number(el.querySelector('.p-qty').value),unit:(products.find(p=>p.productId===el.querySelector('.p-product').value)||{}).baseUnit,unitCost:Number(el.querySelector('.p-cost').value)}));
-  const payload={branchId:$('purchaseBranch').value.trim(),supplierId:$('purchaseSupplier').value,purchaseDate:$('purchaseDate').value,invoiceNumber:$('purchaseInvoice').value,paidAmount:Number($('purchasePaid').value||0),note:$('purchaseNote').value,items};
-  const r=await call('uiAdminCreatePurchase',token,payload);
-  $('purchaseMsg').textContent=`Pembelian tersimpan. ID: ${r.purchaseId}\nTotal: ${rupiah(r.totalAmount)}\nDibayar: ${rupiah(r.paidAmount)}\nSisa utang pemasok: ${rupiah(r.remaining)}\nStok bertambah untuk ${r.itemCount} item.`;
-  $('purchaseItems').innerHTML='';purchaseLineCount=0;addPurchaseItem();$('purchasePaid').value='0';$('purchaseInvoice').value='';$('purchaseNote').value='';
-  if(isCentralRole()) await loadStock();await loadPurchases();await loadMovements();
- }catch(e){$('purchaseMsg').textContent='Pembelian gagal: '+e.message}
-}
-async function loadPurchases(){
- try{
-  const rows=await call('uiAdminListPurchases',token,{branchId:$('purchaseBranch').value.trim()});
-  purchaseCache=rows;
-  $('supplierDebtPurchase').innerHTML=rows.filter(x=>x.remaining>0).map(x=>`<option value="${x.purchaseId}">${esc(x.supplier)} · ${esc(x.invoiceNumber||x.purchaseId)} · Sisa ${rupiah(x.remaining)}</option>`).join('')||'<option value="">Tidak ada utang pemasok</option>';
-  $('purchaseRows').innerHTML=rows.map(x=>`<tr><td>${fmtSimpleDate(x.purchaseDate)}</td><td>${esc(x.branchId)}</td><td>${esc(x.supplier)}</td><td>${esc(x.invoiceNumber||'-')}</td><td>${esc(x.paymentStatus)}</td><td class="amount-cell">${rupiah(x.totalAmount)}</td><td class="amount-cell">${rupiah(x.paidAmount)}</td><td class="amount-cell">${rupiah(x.remaining)}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">Belum ada pembelian pada periode ini.</td></tr>';
- }catch(e){$('purchaseRows').innerHTML=`<tr><td colspan="8">Gagal: ${esc(e.message)}</td></tr>`;}
-}
-async function loadMovements(){
- try{
-  const rows=await call('uiAdminListStockMovements',token,{branchId:$('purchaseBranch').value.trim()});
-  $('movementRows').innerHTML=rows.map(x=>`<tr><td>${fmtSimpleDate(x.movementDate)}</td><td>${esc(x.movementType)}</td><td>${esc(x.productName)}</td><td>${Number(x.quantityIn||0).toLocaleString('id-ID')}</td><td>${Number(x.quantityOut||0).toLocaleString('id-ID')}</td><td><b>${Number(x.balanceAfter||0).toLocaleString('id-ID')}</b></td><td>${esc(x.note||'-')}</td></tr>`).join('')||'<tr><td colspan="7" class="muted">Belum ada mutasi stok.</td></tr>';
- }catch(e){$('movementRows').innerHTML=`<tr><td colspan="8">Gagal: ${esc(e.message)}</td></tr>`;}
-}
-$('purchaseDate').value=todayISO();
-
 bootAdminSession();
 
-async function saveSupplierPayment(){
- try{
-  const purchaseId=$('supplierDebtPurchase').value;
-  const r=await call('uiAdminPaySupplier',token,{purchaseId,amount:Number($('supplierPaymentAmount').value||0),paymentDate:$('supplierPaymentDate').value,method:$('supplierPaymentMethod').value,reference:$('supplierPaymentReference').value,note:$('supplierPaymentNote').value});
-  $('supplierPaymentMsg').textContent=`Pembayaran tersimpan. Total dibayar: ${rupiah(r.paidAmount)} · Sisa utang: ${rupiah(r.remaining)} · Status: ${r.paymentStatus}`;
-  $('supplierPaymentAmount').value='';$('supplierPaymentReference').value='';$('supplierPaymentNote').value='';
-  await loadPurchases();await loadSupplierPayments();
- }catch(e){$('supplierPaymentMsg').textContent='Pembayaran gagal: '+e.message}
-}
 async function loadSupplierPayments(){
  try{
   const [rows,purchases]=await Promise.all([
