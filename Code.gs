@@ -339,18 +339,34 @@ function availabilityMap_(branchId){
 }
 function adminSetProductAvailability_(user, body){
   assertCatalogAdmin_(user); body=body||{};
-  const branchId=String(body.branchId||''); const productId=String(body.productId||'');
+  const branchId=String(body.branchId||'').trim(), productId=String(body.productId||'').trim();
   if(!branchId||!productId) throw new Error('CABANG_DAN_PRODUK_WAJIB');
   authorizedBranches_(user,branchId);
   if(!v42FindBranchProduct_(branchId,productId)) throw new Error('PRODUK_TIDAK_DITEMUKAN');
   const ready=body.isReady===true || String(body.isReady).toLowerCase()==='true';
-  const sh=ensureAvailabilitySheet_(), data=sh.getDataRange().getValues(), h=data[0].map(String);
-  const bi=h.indexOf('branchId'),pi=h.indexOf('productId'),ri=h.indexOf('isReady'),ui=h.indexOf('updatedAt'),by=h.indexOf('updatedBy');
-  const row=data.findIndex((r,i)=>i>0&&String(r[bi])===branchId&&String(r[pi])===productId);
-  const stamp=now_();
-  if(row>0){sh.getRange(row+1,ri+1).setValue(ready);sh.getRange(row+1,ui+1).setValue(stamp);sh.getRange(row+1,by+1).setValue(String(user.userId));}
-  else sh.appendRow([branchId,productId,ready,stamp,String(user.userId)]);
-  return {branchId,productId,isReady:ready,updatedAt:stamp};
+  const lock=LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh=ensureAvailabilitySheet_();
+    const last=sh.getLastRow(), lastCol=sh.getLastColumn();
+    if(lastCol<5) throw new Error('KOLOM_KETERSEDIAAN_PRODUK_TIDAK_LENGKAP');
+    const h=sh.getRange(1,1,1,lastCol).getValues()[0].map(v=>String(v).trim());
+    const bi=h.indexOf('branchId'),pi=h.indexOf('productId'),ri=h.indexOf('isReady'),ui=h.indexOf('updatedAt'),by=h.indexOf('updatedBy');
+    if([bi,pi,ri,ui,by].some(i=>i<0)) throw new Error('HEADER_KETERSEDIAAN_PRODUK_TIDAK_SESUAI');
+    let row=0;
+    if(last>1){
+      const rows=sh.getRange(2,1,last-1,lastCol).getValues();
+      for(let i=0;i<rows.length;i++) if(String(rows[i][bi]).trim()===branchId&&String(rows[i][pi]).trim()===productId){row=i+2;break;}
+    }
+    const stamp=now_();
+    if(row){sh.getRange(row,ri+1).setValue(ready);sh.getRange(row,ui+1).setValue(stamp);sh.getRange(row,by+1).setValue(String(user.userId));}
+    else {
+      const newRow=Array(lastCol).fill('');
+      newRow[bi]=branchId;newRow[pi]=productId;newRow[ri]=ready;newRow[ui]=stamp;newRow[by]=String(user.userId);
+      sh.appendRow(newRow);
+    }
+    SpreadsheetApp.flush();
+    return {branchId,productId,isReady:ready,updatedAt:stamp};
+  } finally { lock.releaseLock(); }
 }
 
 function cashierCatalog_(user, requestedBranchId) {

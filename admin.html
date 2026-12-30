@@ -580,9 +580,11 @@ async function setProductAvailability(idx,isReady){
  x.isReady=wanted;renderStockTable();
  $('stockMsg').textContent='Menyimpan status '+x.productName+'...';
  try{
-  const r=await call('uiAdminSetProductAvailability',token,{branchId:$('stockBranch').value,productId:x.productId,isReady:wanted});
-  x.isReady=isProductReadyValue(r && r.isReady);
-  $('stockMsg').textContent=x.productName+' sekarang '+(x.isReady?'READY. Barang dapat dijual di Kasir.':'KOSONG. Penjualan barang ini ditahan di Kasir.');
+  await call('uiAdminSetProductAvailability',token,{branchId:$('stockBranch').value,productId:x.productId,isReady:wanted});
+  // Jangan menimpa pilihan Admin dengan nilai respons yang mungkin dibungkus/stale.
+  // Server call yang sukses berarti penyimpanan selesai; pertahankan status yang diminta.
+  x.isReady=wanted;
+  $('stockMsg').textContent=x.productName+' sekarang '+(wanted?'READY. Barang dapat dijual di Kasir.':'KOSONG. Penjualan barang ini ditahan di Kasir.');
  }catch(e){
   x.isReady=previous;
   $('stockMsg').textContent='Gagal mengubah status '+x.productName+': '+(e&&e.message?e.message:e);
