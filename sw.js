@@ -1,4 +1,4 @@
-const CACHE='atfarm-admin-ready-kosong-v90';
+const CACHE='atfarm-admin-ready-kosong-v91';
 const FILES=['./','./index.html','./admin.html','./cashier.html','./config.js','./api.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/logo-at-farm.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE)await caches.delete(k);await self.clients.claim()})())});
