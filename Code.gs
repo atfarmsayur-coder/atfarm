@@ -964,20 +964,37 @@ function v90GetBranchAppSettings_(user, branchId){
 function v90SaveBranchAppSettings_(user, branchId, settings){
   const role=String(user.role||'').toUpperCase();
   if(!['ADMIN_PUSAT','ADMIN_CABANG','KETUA'].includes(role)) throw new Error('ROLE_FORBIDDEN');
-  const bid=resolveUserBranch_(user,branchId), x=Object.assign(v90DefaultAppSettings_(),settings||{});
-  x.paperWidth=['58','80','custom'].includes(String(x.paperWidth))?String(x.paperWidth):'58';
-  x.printCopies=Math.max(1,Math.min(3,Number(x.printCopies)||1));
-  ['autoPrint','showLogo','showCustomer','confirmClearCart'].forEach(k=>x[k]=!!x[k]);
-  ['storeName','storeAddress','storePhone','storeMap','receiptTitle','receiptFooter'].forEach(k=>x[k]=String(x[k]||'').slice(0,k==='storeAddress'?300:k==='storeMap'?500:250));
-  x.defaultPayment=['TUNAI','TRANSFER','QRIS'].includes(String(x.defaultPayment))?String(x.defaultPayment):'TUNAI';
-  x.logoDataUrl=String(x.logoDataUrl||'');
-  if(x.logoDataUrl && (!/^data:image\/(png|jpeg|webp);base64,/i.test(x.logoDataUrl)||x.logoDataUrl.length>48000)) throw new Error('LOGO_INVALID_OR_TOO_LARGE_MAX_35KB');
-  const json=JSON.stringify(x); if(json.length>49000) throw new Error('PENGATURAN_TERLALU_BESAR');
+  const bid=resolveUserBranch_(user,branchId);
+  const incoming=settings||{};
   return v62WithBranch_(bid,function(){
-    const sh=getSheet_('PENGATURAN'), values=sh.getDataRange().getValues(), headers=values[0].map(String), ki=headers.indexOf('settingKey'),vi=headers.indexOf('settingValue'),ui=headers.indexOf('updatedAt');
+    const sh=getSheet_('PENGATURAN');
+    const values=sh.getDataRange().getValues();
+    const headers=(values[0]||[]).map(String);
+    const ki=headers.indexOf('settingKey'),vi=headers.indexOf('settingValue'),ui=headers.indexOf('updatedAt');
     if(ki<0||vi<0) throw new Error('KOLOM_PENGATURAN_TIDAK_VALID');
-    let row=-1; for(let i=1;i<values.length;i++){if(String(values[i][ki])==='APP_SETTINGS_V90'){row=i+1;break;}}
-    const now=now_(); if(row<0){const newRow=Array(headers.length).fill('');newRow[ki]='APP_SETTINGS_V90';newRow[vi]=json;if(ui>=0)newRow[ui]=now;sh.appendRow(newRow);}else{sh.getRange(row,vi+1).setValue(json);if(ui>=0)sh.getRange(row,ui+1).setValue(now);}
+    let row=-1,saved={};
+    for(let i=1;i<values.length;i++){
+      if(String(values[i][ki])==='APP_SETTINGS_V90'){
+        row=i+1;
+        try{saved=JSON.parse(String(values[i][vi]||'{}'))||{};}catch(e){saved={};}
+        break;
+      }
+    }
+    // Preserve the previously uploaded logo unless the caller explicitly replaces or removes it.
+    const x=Object.assign(v90DefaultAppSettings_(),saved,incoming);
+    if(!Object.prototype.hasOwnProperty.call(incoming,'logoDataUrl')) x.logoDataUrl=String(saved.logoDataUrl||'');
+    x.paperWidth=['58','80','custom'].includes(String(x.paperWidth))?String(x.paperWidth):'58';
+    x.printCopies=Math.max(1,Math.min(3,Number(x.printCopies)||1));
+    ['autoPrint','showLogo','showCustomer','confirmClearCart'].forEach(k=>x[k]=!!x[k]);
+    ['storeName','storeAddress','storePhone','storeMap','receiptTitle','receiptFooter'].forEach(k=>x[k]=String(x[k]||'').slice(0,k==='storeAddress'?300:k==='storeMap'?500:250));
+    x.defaultPayment=['TUNAI','TRANSFER','QRIS'].includes(String(x.defaultPayment))?String(x.defaultPayment):'TUNAI';
+    x.logoDataUrl=String(x.logoDataUrl||'');
+    if(x.logoDataUrl && (!/^data:image\/(png|jpeg|webp);base64,/i.test(x.logoDataUrl)||x.logoDataUrl.length>48000)) throw new Error('LOGO_INVALID_OR_TOO_LARGE_MAX_35KB');
+    const json=JSON.stringify(x); if(json.length>49000) throw new Error('PENGATURAN_TERLALU_BESAR');
+    const now=now_();
+    if(row<0){const newRow=Array(headers.length).fill('');newRow[ki]='APP_SETTINGS_V90';newRow[vi]=json;if(ui>=0)newRow[ui]=now;sh.appendRow(newRow);}
+    else{sh.getRange(row,vi+1).setValue(json);if(ui>=0)sh.getRange(row,ui+1).setValue(now);}
+    SpreadsheetApp.flush();
     return {ok:true,branchId:bid,settings:Object.assign({},x,{branchId:bid}),updatedAt:now};
   });
 }
