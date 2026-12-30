@@ -270,6 +270,7 @@ function syncAdminNavForSection(id){
  // masih membaca activeAdminNav='home' saat section dibuka lewat kartu/menu.
  setAdminHeaderForView(false);
 }
+let v18Branches=[],v18Users=[];
 function isCentralRole(){return ['ADMIN_PUSAT','KETUA','MANAGER'].includes(String((activeAdminUser||{}).role||'').toUpperCase())}
 async function prepareBranchAdmin(){
   const resp=await call('uiCashierBranches',token);
@@ -617,7 +618,7 @@ async function loadSupplierPayments(){
 $('supplierPaymentDate').value=todayISO();
 
 // V18 Admin Pusat: cabang dan akun karyawan
-let v18Branches=[],v18Users=[];
+
 function resetV18Branch(){ $('branchEditId').value='';$('branchCode').value='';$('branchName').value='';$('branchAddress').value=''; }
 async function loadV18Branches(){try{v18Branches=await call('uiV18ListBranches',token);$('branchRows').innerHTML=v18Branches.map(b=>`<tr><td>${esc(b.branchCode)}</td><td>${esc(b.branchName)}</td><td>${esc(b.address)}</td><td>${b.isActive?'Aktif':'Nonaktif'}</td><td><button class="secondary" onclick="editV18Branch('${b.branchId}')">EDIT</button></td></tr>`).join('');$('staffBranchChoices').innerHTML=v18Branches.filter(b=>b.isActive).map(b=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="staffBranch" value="${b.branchId}" style="width:auto"> ${esc(b.branchName)} (${esc(b.branchCode)})</label>`).join('')||'Belum ada cabang aktif';}catch(e){$('branchMsg').textContent='Gagal memuat cabang: '+e.message}}
 function editV18Branch(id){const b=v18Branches.find(x=>x.branchId===id);if(!b)return;$('branchEditId').value=id;$('branchCode').value=b.branchCode;$('branchName').value=b.branchName;$('branchAddress').value=b.address;window.location.hash='cabang'}
