@@ -382,8 +382,6 @@ async function enterAdminPanel(){
   applyRoleAccess();
   if(isCentralRole()) {
     await loadProducts();
-    addPurchaseItem();
-    $('supplierPaymentDate').value=todayISO();
     if(String((activeAdminUser||{}).role||'').toUpperCase()==='ADMIN_PUSAT'){
       await loadV18Branches();
       await loadV18Users();
@@ -392,8 +390,6 @@ async function enterAdminPanel(){
   }else if(String((activeAdminUser||{}).role||'').toUpperCase()==='ADMIN_CABANG'){
     // Admin cabang hanya memuat data yang diizinkan: katalog penjualan untuk pembelian, pemasok, pembelian, dan pengeluaran cabangnya.
     await prepareBranchAdmin();
-    addPurchaseItem();
-    $('supplierPaymentDate').value=todayISO();
   }
   await initStockBranchOptions();
   showAdminSection('home');
