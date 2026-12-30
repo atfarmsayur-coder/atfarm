@@ -553,28 +553,44 @@ function renderStockTable(){
  const q=String(($('stockSearch')||{}).value||'').toLowerCase();
  const rows=stockRowsCache.filter(x=>String(x.productName||'').toLowerCase().includes(q));
  $('stockRows').innerHTML=rows.map(x=>{
-  const idx=stockRowsCache.indexOf(x),margin=Number(x.sellingPrice||0)-Number(x.purchasePrice||0),ready=x.isReady!==false;
+  const idx=stockRowsCache.indexOf(x),margin=Number(x.sellingPrice||0)-Number(x.purchasePrice||0),ready=isProductReadyValue(x.isReady);
   return `<tr>
    <td><b>${esc(x.productName)}</b><br><small>Harga per ${esc(x.priceUnit||x.baseUnit||'')}</small><br><small style="display:inline-block;margin-top:5px;font-weight:700;color:${ready?'#24734b':'#9a6330'}">${ready?'READY · BARANG TERSEDIA':'KOSONG · BARANG HABIS'}</small></td>
    <td><input id="stkBuy_${idx}" type="number" min="0" step="1" value="${Number(x.purchasePrice||0)}" style="min-width:110px"></td>
    <td><input id="stkSell_${idx}" type="number" min="0" step="1" value="${Number(x.sellingPrice||0)}" style="min-width:110px"></td>
    <td><b>${rupiah(margin)}</b></td>
    <td><div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:max-content">
-    <button type="button" ${ready?'disabled':''} class="${ready?'':'secondary'}" style="min-width:82px;padding:10px 9px;${ready?'opacity:.65;cursor:not-allowed;':''}" onclick="setProductAvailability(${idx},true)">● READY</button>
-    <button type="button" ${!ready?'disabled':''} class="${!ready?'':'secondary'}" style="min-width:88px;padding:10px 9px;${!ready?'opacity:.65;cursor:not-allowed;':''}" onclick="setProductAvailability(${idx},false)">○ KOSONG</button>
+    <button type="button" class="${ready?'':'secondary'}" style="min-width:82px;padding:10px 9px" onclick="setProductAvailability(${idx},true)">● READY</button>
+    <button type="button" class="${!ready?'':'secondary'}" style="min-width:88px;padding:10px 9px" onclick="setProductAvailability(${idx},false)">○ KOSONG</button>
     <button type="button" onclick="saveStockPrice(${idx})">SIMPAN</button>
    </div></td>
   </tr>`;
  }).join('')||'<tr><td colspan="5">Produk tidak ditemukan.</td></tr>';
 }
 
+function isProductReadyValue(value){
+ const v=String(value).trim().toLowerCase();
+ return !(value===false || v==='false' || v==='0' || v==='kosong' || v==='no');
+}
 async function setProductAvailability(idx,isReady){
  const x=stockRowsCache[idx];if(!x)return;
+ const wanted=!!isReady, previous=isProductReadyValue(x.isReady);
+ if(previous===wanted){$('stockMsg').textContent=x.productName+' sudah berstatus '+(wanted?'READY.':'KOSONG.');return;}
+ if(x._availabilitySaving)return;
+ x._availabilitySaving=true;
+ x.isReady=wanted;renderStockTable();
+ $('stockMsg').textContent='Menyimpan status '+x.productName+'...';
  try{
-  const r=await call('uiAdminSetProductAvailability',token,{branchId:$('stockBranch').value,productId:x.productId,isReady:!!isReady});
-  x.isReady=r.isReady;renderStockTable();
-  $('stockMsg').textContent=x.productName+' sekarang '+(isReady?'READY. Barang dapat dijual di Kasir.':'KOSONG. Penjualan barang ini ditahan di Kasir.');
- }catch(e){$('stockMsg').textContent='Gagal mengubah status '+x.productName+': '+e.message;}
+  const r=await call('uiAdminSetProductAvailability',token,{branchId:$('stockBranch').value,productId:x.productId,isReady:wanted});
+  x.isReady=isProductReadyValue(r && r.isReady);
+  $('stockMsg').textContent=x.productName+' sekarang '+(x.isReady?'READY. Barang dapat dijual di Kasir.':'KOSONG. Penjualan barang ini ditahan di Kasir.');
+ }catch(e){
+  x.isReady=previous;
+  $('stockMsg').textContent='Gagal mengubah status '+x.productName+': '+(e&&e.message?e.message:e);
+ }finally{
+  x._availabilitySaving=false;
+  renderStockTable();
+ }
 }
 
 async function saveStockPrice(idx){
