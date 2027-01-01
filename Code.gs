@@ -1130,10 +1130,27 @@ function createSale_(user, body) {
     const details = [];
     items.forEach(it => {
       let matches = [];
+      // Utamakan catalogKey, tetapi jangan langsung gagal jika format key dari
+      // cache/perangkat lama berbeda. Lakukan pencocokan identitas lengkap.
       if (it.catalogKey) matches = catalog.filter(x => v98CatalogKey_(x) === String(it.catalogKey));
-      else if (it.productName || it.sku) matches = catalog.filter(x => String(x.productId)===String(it.productId) && String(x.productName||'')===String(it.productName||'') && String(x.sku||'')===String(it.sku||''));
-      else matches = catalog.filter(x => String(x.productId) === String(it.productId));
-      if (matches.length !== 1) throw new Error(matches.length ? 'PRODUCT_ID_AMBIGUOUS_' + it.productId : 'PRODUCT_NOT_AVAILABLE_' + it.productId);
+      if (matches.length !== 1 && (it.productName || it.sku)) {
+        const norm = v => String(v == null ? '' : v).trim().toLocaleLowerCase('id-ID').replace(/\s+/g,' ');
+        const byIdentity = catalog.filter(x =>
+          norm(x.productName) === norm(it.productName) &&
+          norm(x.sku) === norm(it.sku) &&
+          (!it.unit || norm(x.priceUnit) === norm(it.unit)) &&
+          (!it.productId || String(x.productId) === String(it.productId))
+        );
+        if (byIdentity.length) matches = byIdentity;
+      }
+      if (matches.length !== 1 && it.productId) {
+        const byId = catalog.filter(x => String(x.productId) === String(it.productId));
+        if (byId.length === 1) matches = byId;
+      }
+      if (matches.length !== 1) {
+        const label = String(it.productName || it.sku || it.productId || 'produk tidak dikenal');
+        throw new Error(matches.length ? 'PRODUCT_ID_AMBIGUOUS_' + label : 'PRODUCT_NOT_AVAILABLE_' + label + ' — tekan UPDATE DATA lalu pilih ulang produk');
+      }
       const p = matches[0];
       if (p.isReady === false) throw new Error('PRODUK_KOSONG_' + p.productName);
       const qty = Number(it.quantity);
