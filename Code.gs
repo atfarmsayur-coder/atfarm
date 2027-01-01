@@ -368,6 +368,12 @@ function adminSetProductAvailability_(user, body){
   } finally { lock.releaseLock(); }
 }
 
+function v98CatalogKey_(p){
+  // Identitas tampilan yang stabil: ID + SKU + nama + satuan. ID saja tidak cukup
+  // untuk membedakan dua baris katalog jika pernah terjadi ID ganda.
+  return [p.productId,p.sku,p.productName,p.priceUnit].map(v=>String(v==null?'':v).trim()).join('\u001f');
+}
+
 function cashierCatalog_(user, requestedBranchId) {
   if (!['KASIR','ADMIN_CABANG','ADMIN_PUSAT','KETUA','MANAGER'].includes(String(user.role))) throw new Error('ROLE_FORBIDDEN');
   const branchId=resolveUserBranch_(user,requestedBranchId);
@@ -380,6 +386,7 @@ function cashierCatalog_(user, requestedBranchId) {
     const ready=availability[String(p.productId)]!==false;
     return {
       productId:String(p.productId),sku:String(p.sku||''),productName:String(p.productName||''),
+      catalogKey:v98CatalogKey_(p),
       category:String(p.category||''),baseUnit:String(p.baseUnit||''),priceUnit:String(p.priceUnit||''),
       sellingPrice:Number(price.sellingPrice||0),priceSource:'CABANG',
       effectiveFrom:String(price.effectiveFrom||''),isReady:ready,canAddToCart:ready
@@ -1122,8 +1129,12 @@ function createSale_(user, body) {
     let total = 0;
     const details = [];
     items.forEach(it => {
-      const p = catalog.find(x => String(x.productId) === String(it.productId));
-      if (!p) throw new Error('PRODUCT_NOT_AVAILABLE_' + it.productId);
+      let matches = [];
+      if (it.catalogKey) matches = catalog.filter(x => v98CatalogKey_(x) === String(it.catalogKey));
+      else if (it.productName || it.sku) matches = catalog.filter(x => String(x.productId)===String(it.productId) && String(x.productName||'')===String(it.productName||'') && String(x.sku||'')===String(it.sku||''));
+      else matches = catalog.filter(x => String(x.productId) === String(it.productId));
+      if (matches.length !== 1) throw new Error(matches.length ? 'PRODUCT_ID_AMBIGUOUS_' + it.productId : 'PRODUCT_NOT_AVAILABLE_' + it.productId);
+      const p = matches[0];
       if (p.isReady === false) throw new Error('PRODUK_KOSONG_' + p.productName);
       const qty = Number(it.quantity);
       if (!(qty > 0) || !isFinite(qty)) throw new Error('INVALID_QUANTITY');

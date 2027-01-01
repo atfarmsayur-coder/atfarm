@@ -1,0 +1,5 @@
+AT FARM ADMIN — V98 BACKEND COMPATIBILITY
+
+Paket ini tetap merupakan proyek ADMIN TERPISAH. Tampilan admin.html dan aset Admin tidak diubah. Hanya Code.gs diselaraskan dengan backend katalog V98 agar kompatibel dengan identitas produk yang dikirim Kasir V98.
+
+PENTING: Jika Admin dan Kasir menggunakan satu deployment Apps Script yang sama, cukup perbarui Code.gs pada proyek backend yang benar satu kali. Jangan menimpa project Admin dengan file dari proyek Kasir.
